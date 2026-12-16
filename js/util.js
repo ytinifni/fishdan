@@ -93,22 +93,87 @@ export const coverColor = (key) => {
   return COVER_COLORS[h % COVER_COLORS.length];
 };
 
-// کوچک کردن عکس پیش از ذخیره
-async function drawResized(file, maxSide) {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-  const w = Math.round(bmp.width * scale);
-  const h = Math.round(bmp.height * scale);
+// ---------- بارگذاری مطمئن عکس ----------
+
+export class ImageLoadError extends Error {
+  constructor(code) {
+    super(`image: ${code}`);
+    this.code = code; // heic | unreadable | empty | format
+  }
+}
+
+// نوع واقعی فایل از روی چند بایت اول (پسوند و type روی گوشی قابل اعتماد نیست)
+async function sniffImage(file) {
+  let head;
+  try {
+    head = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  } catch {
+    throw new ImageLoadError('unreadable'); // مثلاً عکسی که فقط در فضای ابری است
+  }
+  if (!head.length) throw new ImageLoadError('empty');
+  const brand = String.fromCharCode(...head.slice(4, 12));
+  return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(brand) ? 'heic' : '';
+}
+
+/**
+ * عکس را باز می‌کند و حداکثر در اندازه‌ی maxSide روی canvas (با زمینه‌ی سفید) می‌کشد.
+ * اول با <img> (روی گوشی برای عکس‌های خیلی بزرگ کم‌مصرف‌تر است و چرخش EXIF را رعایت می‌کند)،
+ * اگر نشد با createImageBitmap.
+ */
+export async function loadImage(file, maxSide = 2600) {
+  const kind = await sniffImage(file);
+  const url = URL.createObjectURL(file);
+  let src = null;
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (img.naturalWidth) src = img;
+  } catch {
+    /* می‌رویم سراغ راه دوم */
+  }
+  if (!src) {
+    try {
+      src = await createImageBitmap(file);
+    } catch {
+      /* هیچ‌کدام نتوانست */
+    }
+  }
+  if (!src) {
+    URL.revokeObjectURL(url);
+    throw new ImageLoadError(kind === 'heic' ? 'heic' : 'format');
+  }
+  const W = src.naturalWidth || src.width;
+  const H = src.naturalHeight || src.height;
+  const s = Math.min(1, maxSide / Math.max(W, H));
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = Math.max(1, Math.round(W * s));
+  canvas.height = Math.max(1, Math.round(H * s));
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(bmp, 0, 0, w, h);
-  bmp.close?.();
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+  src.close?.();
+  URL.revokeObjectURL(url);
   return canvas;
 }
+
+// پیام قابل‌فهم برای کاربر
+export function imageErrorMessage(err) {
+  switch (err?.code) {
+    case 'heic':
+      return 'این عکس با قالب HEIC ذخیره شده که مرورگر آن را باز نمی‌کند. از همین عکس اسکرین‌شات بگیرید و آن را انتخاب کنید، یا در تنظیمات دوربین قالب عکس را JPEG کنید.';
+    case 'unreadable':
+    case 'empty':
+      return 'فایل عکس باز نشد. اگر عکس فقط در فضای ابری (مثل Google Photos) است، اول آن را روی گوشی دانلود کنید، یا مستقیم با دوربین عکس بگیرید.';
+    default:
+      return 'این عکس باز نشد. عکس دیگری امتحان کنید یا مستقیم با دوربین عکس بگیرید.';
+  }
+}
+
+// کوچک کردن عکس پیش از ذخیره
+const drawResized = (file, maxSide) => loadImage(file, maxSide);
 
 // برای جلد کتاب: dataURL کوچک
 export async function resizeImage(file, maxSide = 480) {

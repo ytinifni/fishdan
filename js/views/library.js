@@ -1,5 +1,5 @@
 import * as store from '../store.js';
-import { esc, toFa, toEn, joinFa, resizeImage } from '../util.js';
+import { esc, toFa, toEn, joinFa, resizeImage, imageErrorMessage } from '../util.js';
 import { icon, topbar, cover, empty, sheet, toast, chipInput, suggestList } from '../ui.js';
 import { installable, promptInstall, backupDue } from '../pwa.js';
 import { isDark, toggleTheme } from '../theme.js';
@@ -207,8 +207,9 @@ export function bookForm(existing = null) {
         try {
           coverData = await resizeImage(file);
           paint();
-        } catch {
-          toast('این عکس خوانده نشد. عکس دیگری امتحان کنید.');
+        } catch (err) {
+          console.warn(err);
+          toast(imageErrorMessage(err), { ms: 8000 });
         }
       };
       removeBtn.onclick = () => {

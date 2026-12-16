@@ -4,7 +4,7 @@
 // دانلود می‌شوند (حدود ۴ مگابایت). service worker آن‌ها را نگه می‌دارد تا بعد از آن
 // بدون اینترنت هم کار کند.
 
-import { esc } from './util.js';
+import { esc, loadImage, imageErrorMessage } from './util.js';
 import { icon, sheet, toast } from './ui.js';
 
 const base = () => new URL('vendor/tesseract/', document.baseURI).href;
@@ -234,15 +234,24 @@ export function openOcr(source, { onDone, canAttach = false }) {
         img?.close?.();
       });
 
+      // پیش از بارگذاری عکس، تا «انصراف» در همان چند ثانیه‌ی اول هم کار کند
+      $('[data-close]').onclick = () => d.close();
+
       // ---- بارگذاری و چرخاندن عکس ----
+      const MAX = 2600;
+      progress.hidden = false;
+      status.textContent = 'در حال باز کردن عکس…';
       try {
-        img = await createImageBitmap(source);
-      } catch {
-        toast('این عکس خوانده نشد');
+        img = await loadImage(source, MAX); // canvas، حداکثر MAX پیکسل
+      } catch (err) {
+        console.warn(err);
+        toast(imageErrorMessage(err), { ms: 8000 });
         d.close();
         return;
+      } finally {
+        progress.hidden = true;
       }
-      const MAX = 2600;
+      if (!d.open) return; // در این فاصله «انصراف» زده شد
       const paint = () => {
         const s = Math.min(1, MAX / Math.max(img.width, img.height));
         const w = Math.round(img.width * s);
@@ -355,7 +364,6 @@ export function openOcr(source, { onDone, canAttach = false }) {
       };
       $('[data-read]').onclick = read;
       $('[data-again]').onclick = read;
-      $('[data-close]').onclick = () => d.close();
       $('[data-use]').onclick = () => {
         const text = $('[data-result] textarea').value.trim();
         if (!text) return toast('متنی برای افزودن نیست');

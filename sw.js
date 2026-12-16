@@ -1,7 +1,7 @@
 // Service Worker: فایل‌های برنامه را نگه می‌دارد تا بدون اینترنت هم باز شود.
 // با هر تغییر در فایل‌های برنامه، VERSION را یک واحد بالا ببرید.
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `fishdan-${VERSION}`;
 
 const FILES = [

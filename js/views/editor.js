@@ -1,7 +1,7 @@
 // نوشتن و ویرایش فیش — ذخیره‌ی خودکار، بدون دکمه‌ی «ذخیره»
 
 import * as store from '../store.js';
-import { esc, toEn, toFa, norm, debounce, faDate, uid, resizeToBlob } from '../util.js';
+import { esc, toEn, toFa, norm, debounce, faDate, uid, resizeToBlob, imageErrorMessage } from '../util.js';
 import { icon, topbar, toast, chipInput, suggestList, hydrateImages, lightbox, ficheRow, sheet } from '../ui.js';
 import { openExport } from '../export.js';
 import { openShareCard } from '../sharecard.js';
@@ -272,16 +272,20 @@ export function render(view, { cardId, bookId }) {
     const id = await store.putImage(blob);
     draft.images.push({ id, w: width, h: height });
   };
+  // ورودی فایل پیش از باز شدن انتخابگر خالی می‌شود (نه بعد از انتخاب) تا فایل انتخاب‌شده
+  // تا وقتی خوانده می‌شود معتبر بماند و انتخاب دوباره‌ی همان عکس هم کار کند
+  $('[data-ocr-file]').onclick = $('[data-add-image]').onclick = (e) => {
+    e.target.value = '';
+  };
   $('[data-ocr-file]').onchange = (e) => {
     const file = e.target.files[0];
-    e.target.value = '';
     if (!file) return;
     openOcr(file, {
       canAttach: true,
       onDone: async (text, { attach }) => {
         insertText(text);
         if (attach) {
-          await attachFile(file).catch(() => toast('پیوست عکس ناموفق بود'));
+          await attachFile(file).catch((err) => toast(imageErrorMessage(err), { ms: 8000 }));
           paintImages();
           changed();
         }
@@ -292,12 +296,12 @@ export function render(view, { cardId, bookId }) {
 
   $('[data-add-image]').onchange = async (e) => {
     const files = [...e.target.files];
-    e.target.value = '';
     for (const file of files) {
       try {
         await attachFile(file);
-      } catch {
-        toast('یکی از تصویرها خوانده نشد');
+      } catch (err) {
+        console.warn(err);
+        toast(imageErrorMessage(err), { ms: 8000 });
       }
     }
     paintImages();
