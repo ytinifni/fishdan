@@ -1,7 +1,7 @@
 // Service Worker: فایل‌های برنامه را نگه می‌دارد تا بدون اینترنت هم باز شود.
 // با هر تغییر در فایل‌های برنامه، VERSION را یک واحد بالا ببرید.
 
-const VERSION = 'v5';
+const VERSION = 'v7';
 const CACHE = `fishdan-${VERSION}`;
 
 const FILES = [
@@ -24,6 +24,8 @@ const FILES = [
   './js/export.js',
   './js/docx.js',
   './js/sharecard.js',
+  './js/ocr.js',
+  './js/keywords.js',
   './js/views/library.js',
   './js/views/book.js',
   './js/views/editor.js',
@@ -42,15 +44,31 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fishdan-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fishdan-') && !k.startsWith('fishdan-vendor-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
+
+// فایل‌های موتور تشخیص متن بزرگ‌اند: فقط بار اول که لازم شوند دانلود و نگه داشته می‌شوند
+// (در کش جدا، تا با به‌روزرسانی برنامه دوباره دانلود نشوند)
+const VENDOR_CACHE = 'fishdan-vendor-1';
 
 // اول از حافظه‌ی محلی؛ فقط اگر نبود از اینترنت
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.includes('/vendor/')) {
+    event.respondWith(
+      caches.open(VENDOR_CACHE).then(async (cache) => {
+        const hit = await cache.match(req, { ignoreSearch: true });
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) cache.put(req, res.clone());
+        return res;
+      }),
+    );
+    return;
+  }
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(
       (hit) =>

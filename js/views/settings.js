@@ -6,6 +6,7 @@ import { icon, topbar, toast } from '../ui.js';
 import { installable, isInstalled, promptInstall } from '../pwa.js';
 import { THEMES, getTheme, setTheme } from '../theme.js';
 import { openExport } from '../export.js';
+import { prepareOffline, isReadyOffline } from '../ocr.js';
 
 async function backupFile(ext) {
   const json = JSON.stringify(await store.exportData());
@@ -82,6 +83,14 @@ export function render(view) {
       </section>
 
       <section class="panel">
+        <div class="panel-head">${icon('scan')}<h2>تشخیص متن از عکس</h2></div>
+        <p>در صفحه‌ی هر فیش، «متن از عکس» را بزنید، از صفحه‌ی کتاب عکس بگیرید و دور پاراگراف کادر بکشید.
+           خواندن متن کاملاً روی همین دستگاه انجام می‌شود و عکس جایی فرستاده نمی‌شود.</p>
+        <p class="status" data-ocr-status>…</p>
+        <button class="btn" data-ocr-prepare hidden>${icon('download')}آماده‌سازی برای استفاده بدون اینترنت</button>
+      </section>
+
+      <section class="panel">
         <div class="panel-head">${icon('download')}<h2>نصب برنامه</h2></div>
         ${
           isInstalled()
@@ -147,6 +156,30 @@ export function render(view) {
 
   $('[data-export]').onclick = () => openExport({ title: 'همه‌ی فیش‌ها', cards: store.cards() });
   $('[data-install]')?.addEventListener('click', promptInstall);
+
+  const ocrStatus = async () => {
+    const ready = await isReadyOffline();
+    const el = $('[data-ocr-status]');
+    if (!el) return;
+    el.className = `status ${ready ? 'ok' : ''}`;
+    el.textContent = ready ? 'آماده است و بدون اینترنت هم کار می‌کند.' : 'بار اول حدود ۴ مگابایت دانلود می‌کند.';
+    $('[data-ocr-prepare]').hidden = ready;
+  };
+  ocrStatus();
+  $('[data-ocr-prepare]').onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.lastChild.textContent = 'در حال آماده‌سازی…';
+    try {
+      await prepareOffline();
+      toast('تشخیص متن آماده شد');
+    } catch {
+      toast('آماده‌سازی نشد؛ اتصال اینترنت را بررسی کنید.');
+    }
+    btn.disabled = false;
+    btn.lastChild.textContent = 'آماده‌سازی برای استفاده بدون اینترنت';
+    ocrStatus();
+  };
 
   navigator.storage?.persisted?.().then((p) => {
     const el = $('[data-persist]');

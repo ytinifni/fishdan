@@ -5,6 +5,8 @@ import { esc, toEn, toFa, norm, debounce, faDate, uid, resizeToBlob } from '../u
 import { icon, topbar, toast, chipInput, suggestList, hydrateImages, lightbox, ficheRow, sheet } from '../ui.js';
 import { openExport } from '../export.js';
 import { openShareCard } from '../sharecard.js';
+import { openOcr } from '../ocr.js';
+import { suggestKeywords } from '../keywords.js';
 
 const CARRY_KEY = 'fishdan-carry'; // «فیش بعدی» موضوع را به فیش تازه منتقل می‌کند
 
@@ -69,6 +71,7 @@ export function render(view, { cardId, bookId }) {
         <div class="attach-images"></div>
         <div class="attach-tables"></div>
         <div class="attach-bar">
+          <label class="btn small ghost">${icon('scan')}متن از عکس<input type="file" accept="image/*" hidden data-ocr-file></label>
           <label class="btn small ghost">${icon('camera')}تصویر<input type="file" accept="image/*" multiple hidden data-add-image></label>
           <button type="button" class="btn small ghost" data-add-table>${icon('table')}جدول</button>
           <button type="button" class="btn small ghost" data-add-link>${icon('link')}پیوند به فیش</button>
@@ -100,6 +103,10 @@ export function render(view, { cardId, bookId }) {
       <div class="field">
         <span class="field-label">واژه‌های کلیدی</span>
         <div data-keywords></div>
+        <div class="kw-auto" hidden>
+          <span>${icon('sparkle')}پیشنهاد از متن:</span>
+          <span class="kw-auto-list"></span>
+        </div>
       </div>
 
       <section class="related" hidden>
@@ -196,8 +203,31 @@ export function render(view, { cardId, bookId }) {
     onChange: (v) => {
       draft.keywords = v;
       changed();
+      autoKeywords?.();
     },
   });
+
+  // ---------- پیشنهاد واژه‌ی کلیدی از متن ----------
+
+  const paintAutoKeywords = () => {
+    // با تأخیر اجرا می‌شود؛ شاید کاربر تا آن موقع از ویرایشگر رفته باشد
+    const row = $('.kw-auto');
+    if (!row?.isConnected) return;
+    const list = suggestKeywords(draft.text, { exclude: draft.keywords, selfId: draft.id });
+    row.hidden = !list.length;
+    $('.kw-auto-list').innerHTML = list.map((w) => `<button type="button" class="tag auto">${esc(w)}</button>`).join('');
+    $('.kw-auto-list')
+      .querySelectorAll('button')
+      .forEach((btn, i) => {
+        btn.onclick = () => {
+          keywords.add(list[i]);
+          paintAutoKeywords();
+        };
+      });
+  };
+  const autoKeywords = debounce(paintAutoKeywords, 500);
+  textarea.addEventListener('input', autoKeywords);
+  paintAutoKeywords();
 
   // ---------- تصویرها ----------
 
@@ -209,11 +239,18 @@ export function render(view, { cardId, bookId }) {
         <div class="thumb">
           <img data-img="${img.id}" alt="" data-open="${img.id}">
           <button type="button" class="thumb-x" data-i="${i}" aria-label="حذف تصویر">${icon('close')}</button>
+          <button type="button" class="thumb-ocr" data-ocr="${img.id}" aria-label="خواندن متن این تصویر" title="خواندن متن این تصویر">${icon('scan')}</button>
         </div>`,
       )
       .join('');
     hydrateImages(box);
     box.querySelectorAll('[data-open]').forEach((el) => (el.onclick = () => lightbox(el.dataset.open)));
+    box.querySelectorAll('[data-ocr]').forEach((btn) => {
+      btn.onclick = async () => {
+        const blob = await store.getImage(btn.dataset.ocr);
+        if (blob) openOcr(blob, { onDone: (text) => (insertText(text), save.flush()) });
+      };
+    });
     box.querySelectorAll('.thumb-x').forEach((btn) => {
       btn.onclick = () => {
         draft.images.splice(Number(btn.dataset.i), 1);
@@ -222,14 +259,43 @@ export function render(view, { cardId, bookId }) {
       };
     });
   };
+  // متن خوانده‌شده به انتهای متن فیش اضافه می‌شود
+  const insertText = (text) => {
+    draft.text = draft.text.trim() ? `${draft.text.trimEnd()}\n\n${text}` : text;
+    textarea.value = draft.text;
+    grow();
+    changed();
+    paintAutoKeywords();
+  };
+  const attachFile = async (file) => {
+    const { blob, width, height } = await resizeToBlob(file);
+    const id = await store.putImage(blob);
+    draft.images.push({ id, w: width, h: height });
+  };
+  $('[data-ocr-file]').onchange = (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    openOcr(file, {
+      canAttach: true,
+      onDone: async (text, { attach }) => {
+        insertText(text);
+        if (attach) {
+          await attachFile(file).catch(() => toast('پیوست عکس ناموفق بود'));
+          paintImages();
+          changed();
+        }
+        save.flush();
+      },
+    });
+  };
+
   $('[data-add-image]').onchange = async (e) => {
     const files = [...e.target.files];
     e.target.value = '';
     for (const file of files) {
       try {
-        const { blob, width, height } = await resizeToBlob(file);
-        const id = await store.putImage(blob);
-        draft.images.push({ id, w: width, h: height });
+        await attachFile(file);
       } catch {
         toast('یکی از تصویرها خوانده نشد');
       }
