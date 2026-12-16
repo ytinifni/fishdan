@@ -1,0 +1,25 @@
+// حالت شب: خودکار (مطابق دستگاه)، روشن یا تیره
+// (index.html پیش از بارگذاری CSS همین منطق را اجرا می‌کند تا صفحه چشمک نزند)
+
+const KEY = 'fishdan-theme';
+const media = matchMedia('(prefers-color-scheme: dark)');
+
+export const THEMES = { auto: 'خودکار (مثل دستگاه)', light: 'روشن', dark: 'شب' };
+
+export const getTheme = () => localStorage.getItem(KEY) || 'auto';
+export const isDark = () => document.documentElement.dataset.theme === 'dark';
+
+export function applyTheme(t = getTheme()) {
+  const dark = t === 'dark' || (t === 'auto' && media.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1b1815' : '#f4eee3');
+}
+
+export function setTheme(t) {
+  localStorage.setItem(KEY, t);
+  applyTheme(t);
+}
+
+export const toggleTheme = () => setTheme(isDark() ? 'light' : 'dark');
+
+media.addEventListener('change', () => getTheme() === 'auto' && applyTheme());
