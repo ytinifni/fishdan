@@ -148,11 +148,14 @@ export function render(view, focusId) {
   const fit = () => {
     const xs = g.nodes.map((p) => p.x);
     const ys = g.nodes.map((p) => p.y);
-    const minX = Math.min(...xs) - 30;
-    const maxX = Math.max(...xs) + 30;
-    const minY = Math.min(...ys) - 30;
-    const maxY = Math.max(...ys) + 30;
-    scale = Math.min(2, W / (maxX - minX), H / (maxY - minY));
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    // Screen-space margins: room for half a label at the sides and a label line on top
+    const padX = Math.min(80, W / 4);
+    const padY = 40;
+    scale = Math.min(2, (W - 2 * padX) / Math.max(1, maxX - minX), (H - 2 * padY) / Math.max(1, maxY - minY));
     ox = W / 2 - ((minX + maxX) / 2) * scale;
     oy = H / 2 - ((minY + maxY) / 2) * scale;
   };
@@ -200,15 +203,21 @@ export function render(view, focusId) {
       ctx.fill();
       // Labels: for the selected node and its neighbors, or well-linked nodes when zoomed in
       if (p === selected || near?.has(p) || (scale > 1.1 && p.deg >= 3)) {
-        const label = (p.c.text || '[بدون متن]').replace(/\s+/g, ' ').slice(0, 22) + (p.c.text.length > 22 ? '…' : '');
+        const text = (p.c.text || '[بدون متن]').replace(/\s+/g, ' ');
+        const label = text.length > 22 ? `${text.slice(0, 22)}…` : text;
         ctx.font = `${p === selected ? 700 : 500} 12px Vazirmatn, sans-serif`;
         ctx.direction = 'rtl';
         ctx.textAlign = 'center';
+        // Keep the label inside the canvas: nudge it in from the sides, and put it
+        // under the node when there is no room above
+        const half = ctx.measureText(label).width / 2 + 6;
+        const lx = half * 2 >= W ? W / 2 : Math.min(W - half, Math.max(half, x));
+        const ly = y - r - 7 < 16 ? y + r + 18 : y - r - 7;
         ctx.lineWidth = 4;
         ctx.strokeStyle = theme.paper;
-        ctx.strokeText(label, x, y - r - 7);
+        ctx.strokeText(label, lx, ly);
         ctx.fillStyle = theme.ink;
-        ctx.fillText(label, x, y - r - 7);
+        ctx.fillText(label, lx, ly);
       }
     }
     ctx.globalAlpha = 1;

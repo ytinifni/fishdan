@@ -6,9 +6,14 @@ import { icon, topbar, empty, toast, confirmBox, promptBox, sheet, ficheRow } fr
 import { inText, bibliography } from '../cite.js';
 import { buildDocx } from '../docx.js';
 
+// The project whose move/remove tools are showing; tools stay hidden otherwise so
+// fiche text gets the full width on small screens
+let arrangingId = null;
+
 // ---------- Project list ----------
 
 export function renderList(view) {
+  arrangingId = null;
   const list = store.projects();
   view.innerHTML = `
     ${topbar({ title: 'نوشته‌ها', sub: 'فیش‌ها را برای نوشتن مقاله یا کتاب کنار هم بچینید' })}
@@ -58,6 +63,7 @@ export function renderProject(view, id) {
     location.replace('#/projects');
     return;
   }
+  const arranging = arrangingId === id;
   const ids = cardsIn(p).filter((cid) => store.card(cid));
   const books = new Set(ids.map((cid) => store.card(cid).bookId));
 
@@ -82,7 +88,15 @@ export function renderProject(view, id) {
         <button class="icon-btn" data-rename aria-label="تغییر عنوان" title="تغییر عنوان">${icon('edit')}</button>
         <button class="icon-btn" data-delete aria-label="حذف نوشته" title="حذف نوشته">${icon('trash')}</button>`,
     })}
-    <main class="page narrow project">
+    <main class="page narrow project${arranging ? ' arranging' : ''}">
+      ${
+        ids.length || p.sections.length > 1
+          ? `<div class="project-bar">
+              <p class="hint">${arranging ? 'با پیکان‌ها جابه‌جا کنید؛ با × از نوشته بردارید.' : ''}</p>
+              <button class="btn small ${arranging ? 'primary' : 'ghost'}" data-arrange aria-pressed="${arranging}">${arranging ? `${icon('check')}تمام` : `${icon('arrange')}چیدمان`}</button>
+            </div>`
+          : ''
+      }
       ${p.sections
         .map(
           (s, si) => `
@@ -130,6 +144,12 @@ export function renderProject(view, id) {
       ${books.size ? `<p class="hint">ارجاع‌ها از اطلاعات کتاب ساخته می‌شوند؛ برای ارجاع درست، سال و محل نشر و ناشر هر کتاب را کامل کنید.</p>` : ''}
     </main>`;
 
+  const arrangeBtn = view.querySelector('[data-arrange]');
+  if (arrangeBtn)
+    arrangeBtn.onclick = () => {
+      arrangingId = arranging ? null : id;
+      renderProject(view, id);
+    };
   view.querySelector('[data-rename]').onclick = async () => {
     const t = await promptBox({ title: 'عنوان نوشته', value: p.title });
     if (t) save((n) => (n.title = t));

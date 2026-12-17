@@ -4,6 +4,7 @@ import { esc, toFa, faShortDate, coverColor, highlight, norm, joinFa } from './u
 import * as store from './store.js';
 
 const PATHS = {
+  arrange: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   books: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
   search: '<circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/>',
   tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/>',
@@ -88,7 +89,7 @@ export function cover(b, size = '') {
 
 const personLink = (kind, name) => `<a class="person" href="#/search/${kind}/${encodeURIComponent(name)}">${esc(name)}</a>`;
 
-// Byline, e.g. «نوشته‌ی الف و ب · ترجمه‌ی ج · نشر د، تهران، ۱۴۰۲»
+// Byline, e.g. «نوشته‌ی الف و ب؛ ترجمه‌ی ج؛ نشر د، تهران، ۱۴۰۲»
 export function byline(b, { links = true } = {}) {
   const fmt = (kind, list) => joinFa(list.map((n) => (links ? personLink(kind, n) : esc(n))));
   const pub = [
@@ -102,7 +103,7 @@ export function byline(b, { links = true } = {}) {
     pub.length && `${b.publisher && !/^(نشر|انتشارات|نشریه)/.test(b.publisher.trim()) ? 'نشر ' : ''}${pub.join('، ')}`,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('؛ ');
 }
 
 // ---------- Fiche ----------
