@@ -1,9 +1,10 @@
 // Shared UI pieces: icons, fiche, book cover, chip input, images, toasts and dialogs
 
-import { esc, toFa, faShortDate, coverColor, highlight, norm, joinFa } from './util.js';
+import { esc, toFa, faShortDate, coverColor, highlight, norm, joinFa, editionFa } from './util.js';
 import * as store from './store.js';
 
 const PATHS = {
+  bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   arrange: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   books: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
   search: '<circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/>',
@@ -90,12 +91,13 @@ export function cover(b, size = '') {
 
 const personLink = (kind, name) => `<a class="person" href="#/search/${kind}/${encodeURIComponent(name)}">${esc(name)}</a>`;
 
-// Byline, e.g. «نوشته‌ی الف و ب؛ ترجمه‌ی ج؛ نشر د، تهران، ۱۴۰۲»
+// Byline, e.g. «نوشته‌ی الف و ب؛ ترجمه‌ی ج؛ نشر د، تهران، چاپ سوم، ۱۴۰۲»
 export function byline(b, { links = true } = {}) {
   const fmt = (kind, list) => joinFa(list.map((n) => (links ? personLink(kind, n) : esc(n))));
   const pub = [
     b.publisher ? (links ? personLink('publisher', b.publisher) : esc(b.publisher)) : '',
     esc(b.place),
+    editionFa(b.edition),
     esc(toFa(b.year)),
   ].filter(Boolean);
   return [

@@ -7,15 +7,17 @@
   <meta name="description" content="دفتر یادداشت و فیش‌برداری از کتاب‌ها">
   <meta name="theme-color" content="#f4eee3">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.ico" sizes="48x48">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="preload" href="fonts/Vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
   <script>
-    // Apply dark mode before the page renders so it doesn't flash
+    // Apply dark mode and text size before the page renders so it doesn't flash
     (function () {
       var t = localStorage.getItem('fishdan-theme') || 'auto';
       var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.text = localStorage.getItem('fishdan-text') || 'md';
     })();
   </script>
   <link rel="stylesheet" href="css/app.css">

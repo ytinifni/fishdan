@@ -1,7 +1,7 @@
 // Exporting fiches: print/PDF (list or card layout) and Word files
 
 import * as store from './store.js';
-import { esc, toFa, faDate, fileDate, joinFa } from './util.js';
+import { esc, toFa, faDate, fileDate, joinFa, editionFa } from './util.js';
 import { icon, sheet, toast, topicLabel, tableHTML, imageURL } from './ui.js';
 import { buildDocx } from './docx.js';
 
@@ -31,7 +31,7 @@ const plainByline = (b) =>
   [
     b.authors.length && `نوشته‌ی ${joinFa(b.authors)}`,
     b.translators.length && `ترجمه‌ی ${joinFa(b.translators)}`,
-    [b.publisher, b.place, toFa(b.year)].filter(Boolean).join('، '),
+    [b.publisher, b.place, editionFa(b.edition), toFa(b.year)].filter(Boolean).join('، '),
   ]
     .filter(Boolean)
     .join('؛ ');

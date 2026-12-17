@@ -2,7 +2,7 @@
 // Don't change VERSION by hand: it comes from package.json (scripts/sync-version.mjs).
 // Every new version changes the cache name, so installed apps pick up the new version.
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const CACHE = `fishdan-${VERSION}`;
 
 const FILES = [
@@ -12,6 +12,7 @@ const FILES = [
   './css/app.css',
   './fonts/Vazirmatn.woff2',
   './icons/icon.svg',
+  './icons/favicon.ico',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

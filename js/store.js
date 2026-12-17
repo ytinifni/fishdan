@@ -5,8 +5,8 @@
 // are merged, deletions carry over too.
 //
 // Data model:
-//   book:    {id, title, authors[], translators[], publisher, place, year, status, cover,
-//             finishedAt, loan:{to, at}|null, createdAt, updatedAt}
+//   book:    {id, title, authors[], translators[], publisher, place, year, edition, pages,
+//             currentPage, status, cover, finishedAt, loan:{to, at}|null, createdAt, updatedAt}
 //   card:    {id, bookId, type, text, page, chapter, topic, subtopic, keywords[], starred,
 //             images[{id,w,h}], tables[{id, rows[][]}], links[cardId], createdAt, updatedAt}
 //   image:   {id, blob, createdAt}   ← kept separately so many photos don't slow the app down
@@ -15,7 +15,7 @@
 //   project: {id, title, sections[{id, title, items[{id, cardId} | {id, note}]}], createdAt, updatedAt}
 //   prefs:   {key, value, updatedAt} in meta under pref:… keys (e.g. the yearly goal), included in backups
 
-import { uid, norm, uniqSorted, blobToDataURL, dataURLToBlob } from './util.js';
+import { uid, norm, uniqSorted, blobToDataURL, dataURLToBlob, posInt } from './util.js';
 
 const DB_NAME = 'fishdan';
 const DB_VERSION = 3;
@@ -80,6 +80,10 @@ function normalizeBook(b) {
   out.publisher ??= '';
   out.place ??= '';
   out.year ??= '';
+  // Edition number and reading progress: positive integers, or '' when unknown
+  out.edition = posInt(out.edition);
+  out.pages = posInt(out.pages);
+  out.currentPage = posInt(out.currentPage);
   out.loan ??= null;
   // "Read" books from older versions have no finish date
   if (out.status === 'done' && !out.finishedAt) out.finishedAt = out.updatedAt || out.createdAt || 0;

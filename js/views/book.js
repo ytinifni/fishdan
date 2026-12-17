@@ -1,5 +1,5 @@
 import * as store from '../store.js';
-import { esc, toFa, faDate } from '../util.js';
+import { esc, toFa, faDate, posInt, readPercent } from '../util.js';
 import { icon, topbar, cover, byline, fichesGrid, empty, confirmBox, toast, hydrateImages, promptBox, sheet } from '../ui.js';
 import { bookForm } from './library.js';
 import { openExport } from '../export.js';
@@ -83,6 +83,7 @@ export function render(view, id) {
             .join('')}
         </div>
       </div>
+      ${b.status === 'reading' ? progressBlock(b) : ''}
 
       ${
         all.length
@@ -121,6 +122,7 @@ export function render(view, id) {
   view.querySelectorAll('input[name=bstatus]').forEach((el) => {
     el.onchange = () => store.saveBook({ id, status: el.value });
   });
+  view.querySelector('[data-progress]')?.addEventListener('click', () => progressSheet(b, all));
   view.querySelector('[data-export]')?.addEventListener('click', () => openExport({ title: `فیش‌های «${b.title}»`, cards: all }));
   view.querySelector('[data-edit]').onclick = () => bookForm(b);
   view.querySelector('[data-cite]').onclick = () => citeSheet(b);
@@ -150,6 +152,76 @@ export function render(view, id) {
     location.hash = '#/';
     toast('کتاب حذف شد');
   };
+}
+
+// Reading progress of a book being read: a bar with the current page, or an invitation to record it
+function progressBlock(b) {
+  const pct = readPercent(b);
+  if (pct === null) {
+    const text = b.currentPage
+      ? `صفحه‌ی ${toFa(b.currentPage)}؛ تعداد کل صفحه‌ها را هم بنویسید تا درصد پیشرفت را ببینید`
+      : 'تا کجا خوانده‌اید؟ صفحه را ثبت کنید تا پیشرفتتان را ببینید';
+    return `<button class="progress-empty" data-progress>${icon('bookmark')}<span>${text}</span></button>`;
+  }
+  return `
+    <section class="progress-row" aria-label="پیشرفت خواندن">
+      <div class="progress-text">
+        <b>${toFa(pct)}٪</b>
+        <span>صفحه‌ی ${toFa(b.currentPage)} از ${toFa(b.pages)}${b.progressAt ? `<small>، ${faDate(b.progressAt)}</small>` : ''}</span>
+      </div>
+      <i class="goal-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="--w:${pct}%"></i></i>
+      <button class="btn small" data-progress>${icon('bookmark')}ثبت صفحه</button>
+    </section>`;
+}
+
+// The highest page number among the book's fiches ("12-14" counts as 14)
+const lastFichePage = (cards) =>
+  cards.reduce((max, c) => Math.max(max, ...String(c.page || '').split(/\D+/).map((x) => posInt(x) || 0)), 0);
+
+// Record how far the reader has got, and the total page count if it is missing
+function progressSheet(b, cards) {
+  const fromFiches = lastFichePage(cards);
+  const suggest = fromFiches > (b.currentPage || 0) ? fromFiches : 0;
+  sheet(
+    `<form method="dialog" class="progress-form">
+      <h2>${icon('bookmark')}تا کجا خوانده‌اید؟</h2>
+      <div class="field-row">
+        <label class="field">
+          <span>الان در صفحه‌ی</span>
+          <input name="current" inputmode="numeric" autocomplete="off" value="${toFa(b.currentPage || '')}">
+        </label>
+        <label class="field">
+          <span>از چند صفحه</span>
+          <input name="pages" inputmode="numeric" autocomplete="off" value="${toFa(b.pages || '')}" placeholder="کل صفحه‌ها">
+        </label>
+      </div>
+      ${suggest ? `<button type="button" class="chip" data-suggest="${suggest}">آخرین فیش شما از صفحه‌ی ${toFa(suggest)} است؛ همین را بگذار</button>` : ''}
+      <div class="row-end">
+        <button type="button" class="btn ghost" data-cancel>انصراف</button>
+        <button class="btn primary">ذخیره</button>
+      </div>
+    </form>`,
+    (d) => {
+      const form = d.querySelector('form');
+      d.querySelector('[data-cancel]').onclick = () => d.close();
+      d.querySelector('[data-suggest]')?.addEventListener('click', (e) => {
+        form.current.value = toFa(e.currentTarget.dataset.suggest);
+        form.current.focus();
+      });
+      setTimeout(() => form.current.select(), 50);
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const pages = posInt(form.pages.value);
+        let current = posInt(form.current.value);
+        if (pages && current > pages) current = pages;
+        d.close();
+        await store.saveBook({ id: b.id, pages, currentPage: current, progressAt: current ? Date.now() : null });
+        if (pages && current === pages) {
+          toast('به آخر کتاب رسیدید! «خوانده‌ام» شود؟', { action: 'بله', ms: 8000, onAction: () => store.saveBook({ id: b.id, status: 'done' }) });
+        }
+      };
+    },
+  );
 }
 
 // In-text citation and full reference, for copying into a paper

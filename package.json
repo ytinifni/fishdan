@@ -1,6 +1,6 @@
 {
   "name": "fishdan",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "فیش‌دان — local-first Persian PWA for book reading notes (index cards)",
   "private": true,
   "type": "module",

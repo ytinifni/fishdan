@@ -3,6 +3,7 @@ import * as store from '../store.js';
 import { toFa } from '../util.js';
 import { icon, topbar, empty, ficheRow } from '../ui.js';
 import { similarCards } from '../keywords.js';
+import { textScale } from '../theme.js';
 
 let withSimilar = false;
 // Removes the resize listener of the currently drawn map (re-renders replace it)
@@ -172,6 +173,7 @@ export function render(view, focusId) {
   const neighbors = (p) => new Set(g.edges.filter((e) => e.a === p || e.b === p).flatMap((e) => [e.a, e.b]));
 
   const draw = () => {
+    const fs = textScale();
     ctx.clearRect(0, 0, W, H);
     const near = selected ? neighbors(selected) : null;
     ctx.lineCap = 'round';
@@ -205,7 +207,7 @@ export function render(view, focusId) {
       if (p === selected || near?.has(p) || (scale > 1.1 && p.deg >= 3)) {
         const text = (p.c.text || '[بدون متن]').replace(/\s+/g, ' ');
         const label = text.length > 22 ? `${text.slice(0, 22)}…` : text;
-        ctx.font = `${p === selected ? 700 : 500} 12px Vazirmatn, sans-serif`;
+        ctx.font = `${p === selected ? 700 : 500} ${12 * fs}px Vazirmatn, sans-serif`;
         ctx.direction = 'rtl';
         ctx.textAlign = 'center';
         // Keep the label inside the canvas: nudge it in from the sides, and put it
