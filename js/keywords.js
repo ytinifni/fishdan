@@ -153,3 +153,73 @@ export function suggestKeywords(text, { exclude = [], selfId = null, limit = 6 }
     .slice(0, limit)
     .map((x) => x.word);
 }
+
+// ---------- فیش‌های شبیه (شباهت کسینوسی TF-IDF) ----------
+
+export { tokens, isCandidate, stem, docFreq };
+
+// واژه‌های متن، واژه‌های کلیدی و موضوع فیش — واژه‌ی کلیدی و موضوع وزن بیشتری دارند
+function cardTerms(c) {
+  const tf = new Map();
+  const add = (text, w) => {
+    for (const t of tokens(text)) {
+      if (!isCandidate(t)) continue;
+      const s = stem(base(t));
+      tf.set(s, (tf.get(s) || 0) + w);
+    }
+  };
+  add(c.text, 1);
+  add(c.tables.flatMap((t) => t.rows.flat()).join(' '), 1);
+  add(c.keywords.join(' '), 3);
+  add(`${c.topic} ${c.subtopic}`, 2);
+  return tf;
+}
+
+let vecCache = { key: '', vecs: new Map() };
+function vectorOf(c, { df, n }) {
+  const tf = cardTerms(c);
+  const v = new Map();
+  let norm2 = 0;
+  for (const [s, f] of tf) {
+    const idf = Math.log((n + 1) / ((df.get(s) || 0) + 1)) + 1;
+    const w = (1 + Math.log(f)) * idf;
+    v.set(s, w);
+    norm2 += w * w;
+  }
+  return { v, len: Math.sqrt(norm2) || 1 };
+}
+
+function vectors() {
+  const d = docFreq();
+  if (vecCache.key !== d.key) {
+    const vecs = new Map();
+    for (const c of store.cards()) vecs.set(c.id, vectorOf(c, d));
+    vecCache = { key: d.key, vecs };
+  }
+  return vecCache.vecs;
+}
+
+const cosine = (a, b) => {
+  const [small, big] = a.v.size < b.v.size ? [a, b] : [b, a];
+  let dot = 0;
+  for (const [s, w] of small.v) {
+    const o = big.v.get(s);
+    if (o) dot += w * o;
+  }
+  return dot / (a.len * b.len);
+};
+
+/** فیش‌هایی که از نظر محتوا به این فیش نزدیک‌اند (به جز خودش و فیش‌هایی که در exclude هستند) */
+export function similarCards(c, { limit = 5, exclude = [], min = 0.12 } = {}) {
+  const vecs = vectors();
+  const me = vectorOf(c, docFreq()); // همیشه از متن فعلی (شاید فیش در حال ویرایش باشد)
+  if (!me.v.size) return [];
+  const skip = new Set([c.id, ...exclude]);
+  const out = [];
+  for (const other of store.cards()) {
+    if (skip.has(other.id)) continue;
+    const sim = cosine(me, vecs.get(other.id));
+    if (sim >= min) out.push({ card: other, sim });
+  }
+  return out.sort((a, b) => b.sim - a.sim).slice(0, limit);
+}

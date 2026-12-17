@@ -157,6 +157,9 @@ export function buildDocx(blocks) {
       case 'p':
         body += para(run(b.text, { size: b.size || 23, color: b.color }), { after: 80 });
         break;
+      case 'rich': // چند تکه با رنگ/اندازه‌ی متفاوت در یک بند (مثلاً متن + ارجاع)
+        body += para(b.runs.map((r) => run(r.text, { size: r.size || 23, color: r.color, bold: r.bold })).join(''), { after: b.after ?? 120 });
+        break;
       case 'sep':
         body += para('', { border: true, after: 120 });
         break;
