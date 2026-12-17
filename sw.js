@@ -2,7 +2,7 @@
 // Don't change VERSION by hand: it comes from package.json (scripts/sync-version.mjs).
 // Every new version changes the cache name, so installed apps pick up the new version.
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const CACHE = `fishdan-${VERSION}`;
 
 const FILES = [
@@ -41,6 +41,21 @@ const FILES = [
   './js/views/projects.js',
   './js/views/stats.js',
   './js/views/graph.js',
+  './js/views/help.js',
+  './img/help/book.webp',
+  './img/help/cite.webp',
+  './img/help/editor.webp',
+  './img/help/graph.webp',
+  './img/help/library.webp',
+  './img/help/project.webp',
+  './img/help/review.webp',
+  './img/help/search.webp',
+  './img/help/settings.webp',
+  './img/help/sharecard.webp',
+  './img/help/similar.webp',
+  './img/help/stats.webp',
+  './img/help/summary.webp',
+  './img/help/topics.webp',
 ];
 
 self.addEventListener('install', (event) => {
