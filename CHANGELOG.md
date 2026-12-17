@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Edition number for each book («نوبت چاپ»), shown in the byline and exports and
+  cited from the second edition on (Persian: «چاپ سوم.», APA: "(3rd ed.)").
+- Reading progress: page count in the book form, «ثبت صفحه» on the book page with a
+  progress bar and percentage, a suggestion taken from the last fiche's page, a thin
+  bar on library tiles, and an offer to mark the book as read on the last page.
+
 ## [1.4.0] - 2026-12-17
 
 ### Added

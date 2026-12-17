@@ -1,5 +1,5 @@
 import * as store from '../store.js';
-import { esc, toFa, toEn, joinFa, resizeImage, imageErrorMessage } from '../util.js';
+import { esc, toFa, toEn, joinFa, resizeImage, imageErrorMessage, posInt, readPercent } from '../util.js';
 import { icon, topbar, cover, empty, sheet, toast, chipInput, suggestList } from '../ui.js';
 import { installable, promptInstall, backupDue } from '../pwa.js';
 import { diskStatus, reconnect } from '../diskfile.js';
@@ -73,6 +73,7 @@ export function render(view) {
         ${list
           .map((b) => {
             const n = store.cardsOf(b.id).length;
+            const pct = b.status === 'reading' ? readPercent(b) : null;
             return `
             <a class="book-tile" href="#/book/${b.id}">
               ${b.loan ? `<span class="loan-badge" title="نزد ${esc(b.loan.to)}">${icon('loan')}</span>` : ''}
@@ -80,7 +81,8 @@ export function render(view) {
               <div class="book-tile-info">
                 <b>${esc(b.title)}</b>
                 ${b.authors.length ? `<span>${esc(joinFa(b.authors))}</span>` : ''}
-                <small>${n ? `${toFa(n)} فیش` : 'بدون فیش'}</small>
+                <small>${n ? `${toFa(n)} فیش` : 'بدون فیش'}${pct !== null ? `؛ ${toFa(pct)}٪ خوانده` : ''}</small>
+                ${pct !== null ? `<i class="mini-track" aria-hidden="true"><i style="--w:${pct}%"></i></i>` : ''}
               </div>
             </a>`;
           })
@@ -211,6 +213,17 @@ export function bookForm(existing = null) {
           <input name="year" inputmode="numeric" autocomplete="off" value="${esc(toFa(b.year || ''))}" placeholder="مثلاً ۱۴۰۲">
         </label>
       </div>
+      <div class="field-row">
+        <label class="field">
+          <span>نوبت چاپ</span>
+          <input name="edition" inputmode="numeric" autocomplete="off" value="${esc(toFa(b.edition || ''))}" placeholder="مثلاً ۳">
+        </label>
+        <label class="field">
+          <span>تعداد صفحه‌ها</span>
+          <input name="pages" inputmode="numeric" autocomplete="off" value="${esc(toFa(b.pages || ''))}" placeholder="برای نوار پیشرفت">
+        </label>
+      </div>
+      <p class="hint form-hint">شماره‌ی صفحه‌ها در چاپ‌های مختلف فرق می‌کند؛ نوبت چاپ را بنویسید تا ارجاع‌هایتان دقیق باشد.</p>
       <fieldset class="field">
         <legend>وضعیت</legend>
         <div class="segmented">
@@ -282,6 +295,8 @@ export function bookForm(existing = null) {
           publisher: f.get('publisher').trim(),
           place: f.get('place').trim(),
           year: toEn(f.get('year')).trim(),
+          edition: posInt(f.get('edition')),
+          pages: posInt(f.get('pages')),
           status: f.get('status') || 'reading',
           cover: coverData,
         });
