@@ -1,12 +1,12 @@
-// مرور فیش‌ها با فاصله‌های افزاینده (جعبه‌ی لایتنر) و «فیش روز»
+// Spaced review of fiches (Leitner boxes) and the "fiche of the day"
 //
-// هر فیش در یکی از جعبه‌های ۰ تا ۶ است. هر بار «خوب بود» → جعبه‌ی بعد و فاصله‌ی بیشتر؛
-// «زودتر نشانم بده» → برگشت به جعبه‌ی ۱. فیش تازه یک روز پس از نوشتن وارد مرور می‌شود.
+// Each fiche sits in one of boxes 0 to 6. Each "good" → next box and a longer interval;
+// "show me sooner" → back to box 1. A new fiche enters review one day after it is written.
 
 import * as store from './store.js';
 
 const DAY = 86400000;
-export const INTERVALS = [1, 2, 4, 8, 16, 35, 90]; // روز، برای جعبه‌ی ۰ تا ۶
+export const INTERVALS = [1, 2, 4, 8, 16, 35, 90]; // Days, for boxes 0 to 6
 
 const startOfDay = (t = Date.now()) => {
   const d = new Date(t);
@@ -21,7 +21,7 @@ export function stateOf(c) {
   return r || { id: c.id, box: 0, due: startOfDay(c.createdAt) + DAY, off: false };
 }
 
-// فیش‌هایی که امروز نوبت مرورشان است (ستاره‌دارها اول، بعد قدیمی‌ترین نوبت)
+// Fiches due for review today (starred first, then the oldest due date)
 export function dueCards({ limit = dailyLimit() } = {}) {
   const end = startOfDay() + DAY;
   const doneToday = reviewedToday();
@@ -71,7 +71,7 @@ export async function restore(c) {
 
 export const daysUntil = (r) => Math.max(0, Math.round((r.due - startOfDay()) / DAY));
 
-// فیش روز: هر روز یکی، ثابت در طول روز؛ ستاره‌دارها و فیش‌های نقل‌قول شانس بیشتری دارند
+// Fiche of the day: one per day, stable through the day; starred and quote fiches are more likely
 export function ficheOfDay() {
   const list = store.cards().filter((c) => c.text.trim().length > 20 && !stateOf(c).off);
   if (!list.length) return null;
@@ -79,7 +79,7 @@ export function ficheOfDay() {
   const weighted = list
     .sort((a, b) => a.createdAt - b.createdAt)
     .flatMap((c) => Array((c.starred ? 3 : 1) * (c.type === 'quote' ? 2 : 1)).fill(c));
-  // درهم‌سازی ساده تا روزهای پشت سر هم فیش‌های پشت سر هم نیایند
+  // Simple hash so consecutive days don't pick consecutive fiches
   let h = day * 2654435761;
   h = (h ^ (h >>> 15)) >>> 0;
   return weighted[h % weighted.length];

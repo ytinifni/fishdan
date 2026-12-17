@@ -98,7 +98,7 @@ export function render(view) {
   bindThemeButton(view, again);
 }
 
-// «امروز»: فیش روز، مرور و هدف سالانه
+// "Today": fiche of the day, review and yearly goal
 function today() {
   const cards = store.cards();
   if (!cards.length) return '';
@@ -153,7 +153,7 @@ function banners() {
   return html;
 }
 
-// ---------- فرم افزودن / ویرایش کتاب ----------
+// ---------- Add / edit book form ----------
 
 export function bookForm(existing = null) {
   const b = existing || { status: 'reading', authors: [], translators: [] };

@@ -1,4 +1,4 @@
-// آمار و هدف مطالعه
+// Reading stats and goal
 import * as store from '../store.js';
 import { esc, toFa, toEn, joinFa } from '../util.js';
 import { icon, topbar, cover, empty, promptBox, toast } from '../ui.js';
@@ -8,7 +8,7 @@ const WEEKDAYS = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
 const DAY = 86400000;
 
 const jFmt = new Intl.DateTimeFormat('en-US-u-ca-persian', { year: 'numeric', month: 'numeric', day: 'numeric' });
-// تاریخ شمسی یک لحظه: {y, m (۱ تا ۱۲), d}
+// Solar Hijri date of a timestamp: {y, m (1 to 12), d}
 export function jalali(ts) {
   const parts = Object.fromEntries(jFmt.formatToParts(new Date(ts)).map((p) => [p.type, p.value]));
   return { y: parseInt(parts.year, 10), m: parseInt(parts.month, 10), d: parseInt(parts.day, 10) };
@@ -22,7 +22,7 @@ const dayKey = (ts) => {
 
 const words = (t) => (String(t || '').match(/[^\s‌]+/g) || []).length;
 
-// ردیف‌های افقی با برچسب و عدد — هویت با متن، نه با رنگ
+// Horizontal rows with a label and a number: identity by text, not color
 function barList(rows, { href = null } = {}) {
   const max = Math.max(1, ...rows.map((r) => r.n));
   return `<div class="hbars">${rows
@@ -66,7 +66,7 @@ export function render(view, yearArg) {
   const finished = books.filter((b) => b.status === 'done' && b.finishedAt && jalali(b.finishedAt).y === year).sort((a, b) => a.finishedAt - b.finishedAt);
   const goal = store.pref(`goal:${year}`, 0);
 
-  // پیشرفت مورد انتظار تا امروز (فقط برای سال جاری)
+  // Expected progress up to today (current year only)
   let pace = '';
   if (goal && year === nowJ.y) {
     const dayOfYear = (nowJ.m <= 6 ? (nowJ.m - 1) * 31 : 186 + (nowJ.m - 7) * 30) + nowJ.d;
@@ -81,25 +81,25 @@ export function render(view, yearArg) {
     if (finished.length >= goal) pace = 'به هدف امسال رسیدید!';
   }
 
-  // فیش در هر ماه
+  // Fiches per month
   const perMonth = Array(12).fill(0);
   yCards.forEach((c) => perMonth[jalali(c.createdAt).m - 1]++);
   const doneMonth = Array(12).fill(0);
   finished.forEach((b) => doneMonth[jalali(b.finishedAt).m - 1]++);
   const maxMonth = Math.max(1, ...perMonth);
 
-  // روزهای فیش‌نویسی: ۲۶ هفته‌ی اخیر، هفته از شنبه
+  // Fiche-writing days: the last 26 weeks, weeks starting on Saturday
   const perDay = new Map();
   cards.forEach((c) => perDay.set(dayKey(c.createdAt), (perDay.get(dayKey(c.createdAt)) || 0) + 1));
   const today = dayKey(Date.now());
-  const sinceSat = (new Date(today).getDay() + 1) % 7; // شنبه = ۰
+  const sinceSat = (new Date(today).getDay() + 1) % 7; // Saturday = 0
   const gridStart = today - (sinceSat + 25 * 7) * DAY;
   const cells = [];
   for (let t = gridStart; t <= today; t += DAY) cells.push({ t, n: perDay.get(dayKey(t + DAY / 2)) || 0 });
   const maxDay = Math.max(1, ...cells.map((c) => c.n));
   const level = (n) => (n === 0 ? 0 : Math.min(4, Math.ceil((n / maxDay) * 4)));
 
-  // زنجیره‌ی روزهای پشت سر هم (امروز یا دیروز باید فیش داشته باشد)
+  // Streak of consecutive days (today or yesterday must have a fiche)
   let streak = 0;
   for (let t = perDay.has(today) ? today : today - DAY; perDay.has(dayKey(t + DAY / 2)); t -= DAY) streak++;
   let best = 0;
@@ -114,7 +114,7 @@ export function render(view, yearArg) {
     });
   const yDays = new Set(yCards.map((c) => dayKey(c.createdAt))).size;
 
-  // بیشترین‌ها در این سال
+  // Top items this year
   const byBook = new Map();
   const byTopic = new Map();
   const byAuthor = new Map();

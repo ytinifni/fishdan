@@ -1,4 +1,4 @@
-// خروجی گرفتن از فیش‌ها: چاپ/PDF (فهرستی یا کارتی) و فایل Word
+// Exporting fiches: print/PDF (list or card layout) and Word files
 
 import * as store from './store.js';
 import { esc, toFa, faDate, fileDate, joinFa } from './util.js';
@@ -11,7 +11,7 @@ const FORMATS = {
   word: { icon: 'file', title: 'فایل Word', text: 'برای ویرایش یا ادامه‌ی نوشتن در Word یا Google Docs.' },
 };
 
-// مرتب‌سازی و گروه‌بندی بر اساس کتاب، سپس صفحه
+// Sort and group by book, then by page
 function groupByBook(cards) {
   const groups = new Map();
   for (const c of cards) {
@@ -88,7 +88,7 @@ export function openExport({ title, cards }) {
   );
 }
 
-// ---------- چاپ ----------
+// ---------- Print ----------
 
 function cardBody(c, withImages) {
   const t = store.CARD_TYPES[c.type];

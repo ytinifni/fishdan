@@ -1,4 +1,4 @@
-// نقطه‌ی شروع برنامه: مسیریابی ساده با # و اتصال بخش‌ها
+// App entry point: simple hash routing and wiring of the views
 
 import * as store from './store.js';
 import { initPwa } from './pwa.js';
@@ -97,11 +97,11 @@ function render() {
   document.body.dataset.route = name || 'library';
 }
 
-// ویرایشگر خودش وضعیتش را مدیریت می‌کند و نباید با هر ذخیره دوباره ساخته شود
+// The editor manages its own state and must not be rebuilt on every save
 function rerender() {
   if (currentRoute && (currentRoute.name === 'new' || currentRoute.name === 'card')) return;
   if (document.querySelector('dialog[open]')) return;
-  // وقتی کاربر در یک کادر متنی می‌نویسد (مثل یادداشت‌های «نوشته‌ها»)، صفحه از زیر دستش عوض نشود
+  // While the user is typing in a text box (e.g. project notes), don't swap the page out from under them
   if (document.activeElement?.closest('[data-no-rerender]')) return;
   const y = scrollY;
   render();

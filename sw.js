@@ -1,6 +1,6 @@
-// Service Worker: فایل‌های برنامه را نگه می‌دارد تا بدون اینترنت هم باز شود.
-// VERSION را دستی عوض نکنید: از package.json می‌آید (scripts/sync-version.mjs).
-// با هر نسخه‌ی تازه، نام کش عوض می‌شود و برنامه‌های نصب‌شده نسخه‌ی تازه را می‌گیرند.
+// Service worker: caches the app files so it opens without internet.
+// Don't change VERSION by hand: it comes from package.json (scripts/sync-version.mjs).
+// Every new version changes the cache name, so installed apps pick up the new version.
 
 const VERSION = '1.1.1';
 const CACHE = `fishdan-${VERSION}`;
@@ -58,11 +58,11 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// فایل‌های موتور تشخیص متن بزرگ‌اند: فقط بار اول که لازم شوند دانلود و نگه داشته می‌شوند
-// (در کش جدا، تا با به‌روزرسانی برنامه دوباره دانلود نشوند)
+// The text recognition engine files are large: downloaded and cached only when first needed
+// (in a separate cache, so app updates don't download them again)
 const VENDOR_CACHE = 'fishdan-vendor-1';
 
-// اول از حافظه‌ی محلی؛ فقط اگر نبود از اینترنت
+// Cache first; network only if not cached
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;

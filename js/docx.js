@@ -1,7 +1,7 @@
-// ساخت فایل Word (.docx) واقعی، بدون کتابخانه‌ی بیرونی.
-// docx یک فایل zip است از چند فایل XML؛ اینجا zip بدون فشرده‌سازی ساخته می‌شود.
+// Builds a real Word (.docx) file without any external library.
+// A docx is a zip of several XML files; the zip is written here without compression.
 //
-// ورودی: فهرستی از بلوک‌ها
+// Input: a list of blocks
 //   {type:'title'|'h1'|'meta'|'label'|'p'|'sep', text, color?}
 //   {type:'image', data:Uint8Array, w, h}
 //   {type:'table', rows:string[][]}
@@ -36,8 +36,8 @@ function zip(files) {
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true);
-    local.setUint16(6, 0x0800, true); // نام فایل UTF-8
-    local.setUint16(8, 0, true); // بدون فشرده‌سازی
+    local.setUint16(6, 0x0800, true); // UTF-8 file name
+    local.setUint16(8, 0, true); // No compression (stored)
     local.setUint32(14, crc, true);
     local.setUint32(18, data.length, true);
     local.setUint32(22, data.length, true);
@@ -111,7 +111,7 @@ function table(rows) {
 }
 
 function image(rid, n, w, h) {
-  const maxW = 5.6 * 914400; // حداکثر عرض: ۵٫۶ اینچ
+  const maxW = 5.6 * 914400; // Maximum width: 5.6 inches
   const maxH = 6 * 914400;
   let cx = maxW;
   let cy = Math.round((maxW * (h || 3)) / (w || 4));
@@ -157,7 +157,7 @@ export function buildDocx(blocks) {
       case 'p':
         body += para(run(b.text, { size: b.size || 23, color: b.color }), { after: 80 });
         break;
-      case 'rich': // چند تکه با رنگ/اندازه‌ی متفاوت در یک بند (مثلاً متن + ارجاع)
+      case 'rich': // Several runs with different color/size in one paragraph (e.g. text + citation)
         body += para(b.runs.map((r) => run(r.text, { size: r.size || 23, color: r.color, bold: r.bold })).join(''), { after: b.after ?? 120 });
         break;
       case 'sep':

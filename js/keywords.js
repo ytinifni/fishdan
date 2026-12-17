@@ -1,9 +1,9 @@
-// پیشنهاد واژه‌ی کلیدی از متن فیش — آماری و سبک، بدون مدل هوش مصنوعی
+// Keyword suggestions from fiche text: statistical and lightweight, no AI model
 //
-// ۱) واژه‌های کلیدی‌ای که قبلاً در فیش‌های دیگر به کار رفته و در این متن آمده‌اند، اول پیشنهاد می‌شوند
-//    (تا واژه‌ها یکدست بمانند).
-// ۲) بعد واژه‌هایی که در این متن پرتکرارند ولی در بقیه‌ی فیش‌ها کم‌یاب‌اند (TF-IDF).
-// ۳) ترکیب‌های دوکلمه‌ای که در متن تکرار شده‌اند (مثل «ساختار اجتماعی»).
+// 1) Existing keywords already used on other fiches that appear in this text come first
+//    (so the vocabulary stays consistent).
+// 2) Then words frequent in this text but rare across other fiches (TF-IDF).
+// 3) Two-word phrases repeated in the text (e.g. «ساختار اجتماعی»).
 
 import * as store from './store.js';
 
@@ -25,7 +25,7 @@ const STOP = new Set(
     .filter(Boolean),
 );
 
-// یکسان‌سازی با حفظ نیم‌فاصله (برخلاف norm که نیم‌فاصله را فاصله می‌کند)
+// Normalization that keeps the ZWNJ (unlike norm, which turns it into a space)
 const clean = (s) =>
   String(s ?? '')
     .replace(/[يى]/g, 'ی')
@@ -39,7 +39,7 @@ const clean = (s) =>
 
 const tokens = (text) =>
   clean(text)
-    // نشانه‌گذاری فارسی/عربی (، ؛ ؟ ٪ …) هم در بازه‌ی حروف عربی است
+    // Persian/Arabic punctuation (، ؛ ؟ ٪ …) also lies in the Arabic letter range
     .replace(/[\u060C\u060D\u061B\u061E\u061F\u066A-\u066D\u06D4]/g, ' ')
     .split(/[^؀-ۿ‌a-z0-9]+/)
     .map((w) => w.replace(/^‌+|‌+$/g, ''))
@@ -51,17 +51,17 @@ function isCandidate(w) {
   const p = plain(w);
   if (p.length < 3 || /^[\d۰-۹]+$/.test(p)) return false;
   if (STOP.has(w) || STOP.has(p)) return false;
-  // فعل‌های «می‌…/نمی‌…»
+  // Verbs starting with «می‌…/نمی‌…»
   if (/^(ن?می)(‌|$)/.test(w)) return false;
-  // حرف‌های اضافه‌ی چسبیده
+  // Attached prepositions
   if (/^(ب|ن)(‌)/.test(w)) return false;
-  // فعل‌های التزامی و امری مثل «بگیرد»، «بدهند»
+  // Subjunctive and imperative verbs such as «بگیرد»، «بدهند»
   if (/^ب[^ا\u200c]/.test(p) && /(د|ند|ید|یم)$/.test(p) && p.length >= 4 && p.length <= 7) return false;
   return true;
 }
 
-// ریشه‌یابی خیلی سبک: فقط نشانه‌های جمع و «ی» اضافه
-// ضمیر و «ی» نکره که با نیم‌فاصله چسبیده‌اند: آزادی‌اش ← آزادی، کتاب‌های ← کتاب
+// Very light stemming: only plural markers and the ezafe «ی»
+// Pronoun and indefinite «ی» suffixes attached with a ZWNJ: آزادی‌اش → آزادی، کتاب‌های → کتاب
 function base(w) {
   const s = w.replace(/‌(اش|ام|ات|مان|تان|شان|ای|ی)$/, '');
   return plain(s).length >= 3 ? s : w;
@@ -73,7 +73,7 @@ function stem(w) {
   return plain(s);
 }
 
-// متن فیش‌ها برای محاسبه‌ی کمیابی واژه‌ها (با کش ساده)
+// Fiche texts used to compute word rarity (with a simple cache)
 let dfCache = { key: '', df: new Map(), n: 0 };
 function docFreq() {
   const all = store.cards();
@@ -102,7 +102,7 @@ export function suggestKeywords(text, { exclude = [], selfId = null, limit = 6 }
     else scores.set(key, { word, score });
   };
 
-  // ۱) واژه‌های کلیدی موجود که در متن آمده‌اند
+  // 1) Existing keywords that appear in the text
   const flat = ` ${toks.map(plain).join(' ')} `;
   for (const k of store.allKeywords()) {
     const key = matchKey(k.name);
@@ -111,7 +111,7 @@ export function suggestKeywords(text, { exclude = [], selfId = null, limit = 6 }
     if (re.test(flat)) bump(key, k.name, 100 + k.count);
   }
 
-  // ۲) واژه‌های تکی با TF-IDF
+  // 2) Single words by TF-IDF
   const { df, n } = docFreq();
   const tf = new Map();
   const forms = new Map();
@@ -129,13 +129,13 @@ export function suggestKeywords(text, { exclude = [], selfId = null, limit = 6 }
   for (const [s, count] of tf) {
     const d = Math.max(0, (df.get(s) || 0) - selfCounted);
     const idf = Math.log((n + 1) / (d + 1)) + 1;
-    // صورت رایج‌تر واژه در همین متن؛ اگر صورت مفرد هم آمده، همان
+    // The more common form of the word in this text; if the singular form occurs too, use it
     const best = [...forms.get(s).entries()].sort((a, b) => b[1] - a[1])[0][0];
     const word = forms.get(s).has(s) ? s : best;
     bump(matchKey(word), word, count * idf * (1 + Math.min(plain(word).length, 8) / 16));
   }
 
-  // ۳) ترکیب‌های دوکلمه‌ای تکرارشده
+  // 3) Repeated two-word phrases
   const pairs = new Map();
   for (let i = 0; i < toks.length - 1; i++) {
     if (isCandidate(toks[i]) && isCandidate(toks[i + 1])) {
@@ -145,8 +145,8 @@ export function suggestKeywords(text, { exclude = [], selfId = null, limit = 6 }
   }
   for (const [p, c] of pairs) if (c >= 2) bump(matchKey(p), p, c * 3);
 
-  // متن خیلی کوتاه: فقط واژه‌های پرتکرار یا موجود
-  const minScore = toks.length < 12 ? 100 : 0; // متن خیلی کوتاه: فقط واژه‌های کلیدی موجود
+  // Very short text: only frequent or existing words
+  const minScore = toks.length < 12 ? 100 : 0; // Very short text: only existing keywords
   return [...scores.values()]
     .filter((x) => x.score >= minScore)
     .sort((a, b) => b.score - a.score)
@@ -154,11 +154,11 @@ export function suggestKeywords(text, { exclude = [], selfId = null, limit = 6 }
     .map((x) => x.word);
 }
 
-// ---------- فیش‌های شبیه (شباهت کسینوسی TF-IDF) ----------
+// ---------- Similar fiches (TF-IDF cosine similarity) ----------
 
 export { tokens, isCandidate, stem, docFreq };
 
-// واژه‌های متن، واژه‌های کلیدی و موضوع فیش — واژه‌ی کلیدی و موضوع وزن بیشتری دارند
+// Text words, keywords and the fiche's topic; keywords and topic weigh more
 function cardTerms(c) {
   const tf = new Map();
   const add = (text, w) => {
@@ -209,10 +209,10 @@ const cosine = (a, b) => {
   return dot / (a.len * b.len);
 };
 
-/** فیش‌هایی که از نظر محتوا به این فیش نزدیک‌اند (به جز خودش و فیش‌هایی که در exclude هستند) */
+/** Fiches whose content is close to this one (excluding itself and any ids in exclude) */
 export function similarCards(c, { limit = 5, exclude = [], min = 0.12 } = {}) {
   const vecs = vectors();
-  const me = vectorOf(c, docFreq()); // همیشه از متن فعلی (شاید فیش در حال ویرایش باشد)
+  const me = vectorOf(c, docFreq()); // Always from the current text (the fiche may be being edited)
   if (!me.v.size) return [];
   const skip = new Set([c.id, ...exclude]);
   const out = [];
