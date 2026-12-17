@@ -1,7 +1,7 @@
 import * as store from '../store.js';
 import { esc, toFa, toEn, joinFa, resizeImage, imageErrorMessage, posInt, readPercent } from '../util.js';
 import { icon, topbar, cover, empty, sheet, toast, chipInput, suggestList } from '../ui.js';
-import { installable, promptInstall, backupDue } from '../pwa.js';
+import { installable, promptInstall, backupDue, isDesktop } from '../pwa.js';
 import { diskStatus, reconnect } from '../diskfile.js';
 import { isDark, toggleTheme } from '../theme.js';
 import { dueCards, ficheOfDay } from '../review.js';
@@ -157,7 +157,13 @@ function banners() {
       </a>`;
   }
   if (installable()) {
-    html += `
+    html += isDesktop()
+      ? `
+      <button class="banner" data-install>
+        ${icon('laptop')}
+        <span><b>فیش‌دان را روی دسکتاپ بیاورید</b>با یک کلیک نصب کنید تا آیکونش روی دسکتاپ و منوی Start بیاید و در پنجره‌ی جدا، بدون نوار مرورگر، باز شود.</span>
+      </button>`
+      : `
       <button class="banner" data-install>
         ${icon('phone')}
         <span><b>نصب فیش‌دان</b>برنامه را روی این دستگاه نصب کنید تا مثل یک اپ معمولی باز شود.</span>

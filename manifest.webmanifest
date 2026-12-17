@@ -8,6 +8,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": "focus-existing" },
   "background_color": "#f4eee3",
   "theme_color": "#f4eee3",
   "categories": ["books", "education", "productivity"],
@@ -16,6 +17,10 @@
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "img/install-wide.webp", "sizes": "1280x800", "type": "image/webp", "form_factor": "wide", "label": "کتاب‌ها و فیش‌ها روی لپ‌تاپ" },
+    { "src": "img/install-narrow.webp", "sizes": "585x1140", "type": "image/webp", "form_factor": "narrow", "label": "فیش‌دان روی گوشی" }
   ],
   "shortcuts": [
     { "name": "جستجو در فیش‌ها", "short_name": "جستجو", "url": "./#/search", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }

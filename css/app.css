@@ -947,6 +947,12 @@ body[data-route='new'] .toast, body[data-route='card'] .toast { bottom: calc(84p
 
 .segmented.wide { display: flex; }
 .segmented.wide label { flex: 1; text-align: center; }
+.install-panel [data-persist]:not(:empty) { margin-top: 14px; }
+.install-more { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.install-more summary { cursor: pointer; font-weight: 700; font-size: calc(14px * var(--fs)); color: var(--ink-2); }
+.install-more[open] summary { margin-bottom: 8px; }
+.install-more p { font-size: calc(14px * var(--fs)); }
+.install-panel code { padding: 1px 6px; border-radius: 6px; background: var(--desk-2); font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
 .sub-head { margin: 18px 0 8px; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--ink-2); }
 /* Each text-size option is drawn at its own size, so the choice previews itself */
 .text-sizes label { display: flex; }
