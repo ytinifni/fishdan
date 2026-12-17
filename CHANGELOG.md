@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reading progress: page count in the book form, «ثبت صفحه» on the book page with a
   progress bar and percentage, a suggestion taken from the last fiche's page, a thin
   bar on library tiles, and an offer to mark the book as read on the last page.
+- Text size setting (Settings → «ظاهر» → «اندازه‌ی متن»: small, normal, large,
+  extra large), kept per device and applied before the page renders; printing
+  keeps the normal size.
 
 ## [1.4.0] - 2026-12-17
 

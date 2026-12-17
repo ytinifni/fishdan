@@ -1,4 +1,4 @@
-// Dark mode: automatic (follows the device), light or dark
+// Dark mode (automatic, light or dark) and text size, both kept per device
 // (index.html runs the same logic before the CSS loads so the page doesn't flash)
 
 const KEY = 'fishdan-theme';
@@ -23,3 +23,18 @@ export function setTheme(t) {
 export const toggleTheme = () => setTheme(isDark() ? 'light' : 'dark');
 
 media.addEventListener('change', () => getTheme() === 'auto' && applyTheme());
+
+// Text size: a multiplier for every font size in the CSS (see --fs in app.css)
+const TEXT_KEY = 'fishdan-text';
+
+export const TEXT_SIZES = { sm: 'کوچک', md: 'معمولی', lg: 'بزرگ', xl: 'خیلی بزرگ' };
+
+export const getTextSize = () => localStorage.getItem(TEXT_KEY) || 'md';
+
+export function setTextSize(size) {
+  localStorage.setItem(TEXT_KEY, size);
+  document.documentElement.dataset.text = size;
+}
+
+// Current multiplier, for text drawn on a canvas
+export const textScale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 1;
