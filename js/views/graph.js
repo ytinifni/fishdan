@@ -5,6 +5,8 @@ import { icon, topbar, empty, ficheRow } from '../ui.js';
 import { similarCards } from '../keywords.js';
 
 let withSimilar = false;
+// Removes the resize listener of the currently drawn map (re-renders replace it)
+let offResize = null;
 
 function buildGraph() {
   const nodes = new Map();
@@ -93,6 +95,8 @@ function layout({ nodes, edges }) {
 }
 
 export function render(view, focusId) {
+  offResize?.();
+  offResize = null;
   const g = buildGraph();
   const nLinks = g.edges.filter((e) => e.kind === 'link').length;
 
@@ -310,5 +314,9 @@ export function render(view, focusId) {
   draw();
   showPick();
   addEventListener('resize', onResize);
-  return () => removeEventListener('resize', onResize);
+  offResize = () => removeEventListener('resize', onResize);
+  return () => {
+    offResize?.();
+    offResize = null;
+  };
 }

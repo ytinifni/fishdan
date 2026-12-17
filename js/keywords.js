@@ -77,7 +77,9 @@ function stem(w) {
 let dfCache = { key: '', df: new Map(), n: 0 };
 function docFreq() {
   const all = store.cards();
-  const key = `${all.length}:${all.reduce((m, c) => Math.max(m, c.updatedAt), 0)}`;
+  // Count plus the sum of update times: changes on any add, delete or edit, including
+  // merges that bring in older fiches (a max alone would miss those)
+  const key = `${all.length}:${all.reduce((sum, c) => sum + (c.updatedAt || 0), 0)}`;
   if (dfCache.key === key) return dfCache;
   const df = new Map();
   for (const c of all) {
@@ -218,7 +220,9 @@ export function similarCards(c, { limit = 5, exclude = [], min = 0.12 } = {}) {
   const out = [];
   for (const other of store.cards()) {
     if (skip.has(other.id)) continue;
-    const sim = cosine(me, vecs.get(other.id));
+    let vec = vecs.get(other.id);
+    if (!vec) vecs.set(other.id, (vec = vectorOf(other, docFreq())));
+    const sim = cosine(me, vec);
     if (sim >= min) out.push({ card: other, sim });
   }
   return out.sort((a, b) => b.sim - a.sim).slice(0, limit);
