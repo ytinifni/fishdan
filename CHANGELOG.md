@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
+### Added
+- Optional automatic save to a file on disk (Settings → «ذخیره‌ی خودکار روی دیسک»),
+  using the File System Access API in Chrome and Edge. Every change is written to
+  the chosen file a moment later; a file changed elsewhere (for example synced by
+  Google Drive or OneDrive from another device) is merged in when the app opens or
+  returns to the foreground. When the browser asks for permission again after a
+  restart, Settings and the library show a one-tap prompt. A working disk file
+  counts as a backup for the weekly reminder.
+
 ## [1.3.0] - 2026-12-17
 
 ### Added
@@ -70,7 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   images, tables and links; search; print, PDF and Word export; share cards; dark
   mode; single-file backup and merge between devices; offline PWA.
 
-[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.3.0...develop
+[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.4.0...develop
+[1.4.0]: https://github.com/ytinifni/fishdan/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/ytinifni/fishdan/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ytinifni/fishdan/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/ytinifni/fishdan/compare/v1.1.0...v1.1.1

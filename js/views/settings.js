@@ -1,13 +1,14 @@
 // Settings: dark mode, export, backup, file sync, install
 
 import * as store from '../store.js';
-import { toFa, faDate, fileDate } from '../util.js';
+import { esc, toFa, faDate, fileDate } from '../util.js';
 import { icon, topbar, toast } from '../ui.js';
 import { installable, isInstalled, promptInstall } from '../pwa.js';
 import { THEMES, getTheme, setTheme } from '../theme.js';
 import { openExport } from '../export.js';
 import { prepareOffline, isReadyOffline } from '../ocr.js';
 import { VERSION } from '../version.js';
+import { diskSupported, diskStatus, connectNew, connectExisting, reconnect, disconnect, saveNow } from '../diskfile.js';
 
 async function backupFile(ext) {
   const json = JSON.stringify(await store.exportData());
@@ -23,6 +24,47 @@ const canShareFiles = () => {
     return false;
   }
 };
+
+// The "save to disk" panel, by state
+function diskPanel() {
+  if (!diskSupported()) {
+    return `<p>با این گزینه فیش‌دان هر تغییر را خودکار در فایلی روی کامپیوتر شما هم ذخیره می‌کند.</p>
+      <p class="status">این مرورگر اجازه‌ی نوشتن در فایل‌های دیسک را نمی‌دهد. در Chrome یا Edge (ویندوز، مک یا اندروید) باز کنید، یا از «ذخیره‌ی فایل پشتیبان» استفاده کنید.</p>`;
+  }
+  const d = diskStatus();
+  if (d.state === 'off') {
+    return `<p>یک فایل روی کامپیوتر یا گوشی‌تان انتخاب کنید تا فیش‌دان <b>هر تغییر را خودکار در آن ذخیره کند</b>؛ دیگر لازم نیست پشتیبان‌گیری را به خاطر بسپارید.
+         اگر این فایل را در پوشه‌ی Google Drive، OneDrive یا Dropbox بگذارید، روی دستگاه‌های دیگرتان هم می‌رسد.</p>
+      <div class="row-start">
+        <button class="btn primary" data-disk-new>${icon('plus')}ساختن فایل تازه</button>
+        <button class="btn" data-disk-open>${icon('file')}انتخاب فایل موجود</button>
+      </div>
+      <p class="hint">«انتخاب فایل موجود» برای فایلی است که قبلاً با فیش‌دان ساخته‌اید (مثلاً در دستگاه دیگر)؛ اول محتوایش با این دستگاه یکی می‌شود.</p>`;
+  }
+  const name = `<b dir="auto">${esc(d.name)}</b>`;
+  if (d.state === 'permission') {
+    return `<p class="status warn">ذخیره در ${name} متوقف است: مرورگر بعد از بسته شدن برنامه دوباره اجازه می‌خواهد.</p>
+      <div class="row-start">
+        <button class="btn primary" data-disk-reconnect>${icon('check')}اجازه دادن و ادامه</button>
+        <button class="btn ghost" data-disk-off>${icon('close')}قطع اتصال</button>
+      </div>
+      <p class="hint">در پنجره‌ی مرورگر «اجازه در همه‌ی بازدیدها» را بزنید تا دیگر نپرسد.</p>`;
+  }
+  if (d.state === 'error') {
+    return `<p class="status warn">${esc(d.error)}</p>
+      <div class="row-start">
+        <button class="btn primary" data-disk-new>${icon('plus')}ساختن فایل تازه</button>
+        <button class="btn" data-disk-open>${icon('file')}انتخاب فایل موجود</button>
+        <button class="btn ghost" data-disk-off>${icon('close')}قطع اتصال</button>
+      </div>`;
+  }
+  return `<p class="status ok">هر تغییر خودکار در ${name} ذخیره می‌شود.${d.savedAt ? ` آخرین ذخیره: ${faDate(d.savedAt)}، ساعت ${toFa(new Date(d.savedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}` : ''}</p>
+    <div class="row-start">
+      <button class="btn" data-disk-save>${icon('download')}الان ذخیره کن</button>
+      <button class="btn ghost" data-disk-off>${icon('close')}قطع اتصال</button>
+    </div>
+    <p class="hint">فایل را جابه‌جا یا پاک نکنید. قطع اتصال فقط ذخیره‌ی خودکار را خاموش می‌کند و چیزی پاک نمی‌شود.</p>`;
+}
 
 export function render(view) {
   const nBooks = store.books().length;
@@ -60,6 +102,11 @@ export function render(view) {
           ${share ? `<button class="btn" data-share>${icon('share')}فرستادن فایل…</button>` : ''}
         </div>
         ${share ? '<p class="hint">با «فرستادن» می‌توانید فایل را مثلاً در «پیام‌های ذخیره‌شده»‌ی تلگرام یا ایمیل خودتان نگه دارید.</p>' : ''}
+      </section>
+
+      <section class="panel disk-panel">
+        <div class="panel-head">${icon('download')}<h2>ذخیره‌ی خودکار روی دیسک</h2></div>
+        ${diskPanel()}
       </section>
 
       <section class="panel">
@@ -164,6 +211,35 @@ export function render(view) {
   };
 
   $('[data-export]').onclick = () => openExport({ title: 'همه‌ی فیش‌ها', cards: store.cards() });
+
+  // Save to disk
+  const diskAction = (fn) => async () => {
+    try {
+      await fn();
+    } catch (e) {
+      if (e?.name === 'AbortError') return; // The user closed the file picker
+      if (e?.message === 'not-fishdan') toast('این فایل، فایل داده‌ی فیش‌دان نیست. «ساختن فایل تازه» را بزنید یا فایل دیگری انتخاب کنید.', { ms: 6000 });
+      else if (e?.name === 'NotAllowedError') toast('بدون اجازه‌ی شما فیش‌دان نمی‌تواند در فایل بنویسد.', { ms: 5000 });
+      else toast('اتصال به فایل انجام نشد. دوباره امتحان کنید.', { ms: 5000 });
+    }
+  };
+  view.querySelectorAll('[data-disk-new]').forEach((b) => (b.onclick = diskAction(async () => {
+    await connectNew();
+    toast('ذخیره‌ی خودکار روی دیسک روشن شد');
+  })));
+  view.querySelectorAll('[data-disk-open]').forEach((b) => (b.onclick = diskAction(async () => {
+    const r = await connectExisting();
+    toast(r.updated ? `فایل وصل شد و ${toFa(r.updated)} مورد از آن به این دستگاه آمد` : 'فایل وصل شد؛ از این به بعد تغییرها در آن ذخیره می‌شوند', { ms: 5000 });
+  })));
+  $('[data-disk-reconnect]')?.addEventListener('click', diskAction(reconnect));
+  $('[data-disk-save]')?.addEventListener('click', diskAction(async () => {
+    await saveNow();
+    toast('روی دیسک ذخیره شد');
+  }));
+  $('[data-disk-off]')?.addEventListener('click', diskAction(async () => {
+    await disconnect();
+    toast('ذخیره‌ی خودکار روی دیسک خاموش شد؛ فایل سر جایش ماند');
+  }));
   $('[data-install]')?.addEventListener('click', promptInstall);
 
   const ocrStatus = async () => {

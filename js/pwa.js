@@ -49,7 +49,7 @@ const WEEK = 7 * 24 * 3600 * 1000;
 
 // If there are changes since the last backup and more than a week has passed
 export function backupDue() {
-  const last = store.meta('lastBackup') || 0;
+  const last = Math.max(store.meta('lastBackup') || 0, store.meta('diskSavedAt') || 0);
   const change = store.meta('lastChange') || 0;
   if (!store.cards().length || change <= last) return false;
   const since = last || store.meta('firstUse') || change;
