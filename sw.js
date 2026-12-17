@@ -41,6 +41,21 @@ const FILES = [
   './js/views/projects.js',
   './js/views/stats.js',
   './js/views/graph.js',
+  './js/views/help.js',
+  './img/help/book.webp',
+  './img/help/cite.webp',
+  './img/help/editor.webp',
+  './img/help/graph.webp',
+  './img/help/library.webp',
+  './img/help/project.webp',
+  './img/help/review.webp',
+  './img/help/search.webp',
+  './img/help/settings.webp',
+  './img/help/sharecard.webp',
+  './img/help/similar.webp',
+  './img/help/stats.webp',
+  './img/help/summary.webp',
+  './img/help/topics.webp',
 ];
 
 self.addEventListener('install', (event) => {

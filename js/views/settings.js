@@ -33,6 +33,12 @@ export function render(view) {
   view.innerHTML = `
     ${topbar({ title: 'تنظیمات و پشتیبان' })}
     <main class="page narrow">
+      <a class="panel help-entry" href="#/help">
+        ${icon('question')}
+        <span><b>راهنمای فیش‌دان</b><small>همه‌ی امکانات، قدم به قدم و با تصویر</small></span>
+        ${icon('chevron')}
+      </a>
+
       <section class="panel">
         <div class="panel-head">${icon('moon')}<h2>ظاهر</h2></div>
         <div class="segmented wide" role="radiogroup" aria-label="حالت نمایش">

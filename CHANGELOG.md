@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- In-app guide («راهنمای فیش‌دان», `#/help`) covering every feature in plain
+  language, with screenshots, diagrams (overview, fiche types, topic tree, review
+  boxes, backup between devices) and common questions. Opens from the library
+  header, the welcome screen and Settings, and works offline.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
