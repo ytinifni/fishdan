@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
 ### Added
 - Daily review with Leitner boxes (intervals of 1, 2, 4, 8, 16, 35 and 90 days), a
   configurable daily limit and a "fiche of the day" on the library page.
@@ -60,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   images, tables and links; search; print, PDF and Word export; share cards; dark
   mode; single-file backup and merge between devices; offline PWA.
 
-[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.1.1...develop
+[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.2.0...develop
+[1.2.0]: https://github.com/ytinifni/fishdan/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/ytinifni/fishdan/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ytinifni/fishdan/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ytinifni/fishdan/releases/tag/v1.0.0
