@@ -2,6 +2,7 @@
 
 import * as store from './store.js';
 import { initPwa } from './pwa.js';
+import { initDisk } from './diskfile.js';
 import { applyTheme } from './theme.js';
 import * as library from './views/library.js';
 import * as bookView from './views/book.js';
@@ -134,6 +135,7 @@ async function start() {
   if (!store.meta('firstUse')) await store.setMeta('firstUse', Date.now(), false);
   store.subscribe(rerender);
   initPwa(rerender);
+  initDisk(rerender);
   render();
   document.documentElement.classList.add('ready');
 }
