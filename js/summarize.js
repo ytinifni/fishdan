@@ -1,15 +1,15 @@
-// خلاصه‌ی استخراجی — مهم‌ترین جمله‌های خود متن را برمی‌گزیند، بدون مدل زبانی
+// Extractive summary: picks the most important sentences of the text itself, no language model
 //
-// امتیاز هر جمله:
-//   ۱) وزن TF-IDF واژه‌هایش (واژه‌هایی که در این متن پرتکرار و در کل فیش‌ها کم‌یاب‌اند)
-//   ۲) شباهت به «مرکز» متن (جمله‌ای که چکیده‌ی کل متن است، نه یک جزئیات حاشیه‌ای)
-//   ۳) کمی امتیاز برای جمله‌ی اول بندها
-// جمله‌های خیلی کوتاه یا خیلی شبیه به جمله‌های برگزیده‌ی قبلی کنار گذاشته می‌شوند
-// و جمله‌ها به ترتیب اصلی خود در متن برگردانده می‌شوند.
+// Score of each sentence:
+//   1) TF-IDF weight of its words (words frequent in this text and rare across all fiches)
+//   2) similarity to the text's "centroid" (a sentence that sums up the text, not a side detail)
+//   3) a small bonus for the first sentence of a paragraph
+// Very short sentences, or ones too similar to already chosen sentences, are skipped,
+// and sentences are returned in their original order.
 
 import { tokens, isCandidate, stem, docFreq } from './keywords.js';
 
-// جدا کردن جمله‌ها؛ نقطه‌ی بعد از عدد (مثل ۱.۵) جمله را تمام نمی‌کند
+// Sentence splitting; a dot after a digit (as in 1.5) does not end a sentence
 export function sentences(text) {
   const out = [];
   String(text || '')
@@ -45,8 +45,8 @@ const cos = (a, b) => {
 };
 
 /**
- * items: [{text, ref}] — یک متن یا چند فیش؛ ref برای نشان دادن منبع جمله برمی‌گردد
- * ratio: چه کسری از جمله‌ها (حداقل min و حداکثر max جمله)
+ * items: [{text, ref}]: one text or several fiches; ref is returned to show each sentence's source
+ * ratio: what fraction of the sentences to keep (at least min and at most max sentences)
  */
 export function summarize(items, { ratio = 0.3, min = 2, max = 8 } = {}) {
   const list = (Array.isArray(items) ? items : [{ text: items }]).flatMap((it, ii) =>
@@ -69,7 +69,7 @@ export function summarize(items, { ratio = 0.3, min = 2, max = 8 } = {}) {
   for (const s of [...list].sort((a, b) => b.score - a.score)) {
     if (chosen.length >= k) break;
     if (!s.v.size) continue;
-    if (chosen.some((c) => cos(c.v, s.v) > 0.6)) continue; // تکراری
+    if (chosen.some((c) => cos(c.v, s.v) > 0.6)) continue; // Duplicate
     chosen.push(s);
   }
   return list.filter((s) => chosen.includes(s)).map(({ text, ref, item }) => ({ text, ref, item }));

@@ -1,4 +1,4 @@
-// تنظیمات: حالت شب، خروجی، پشتیبان‌گیری، همگام‌سازی با فایل، نصب
+// Settings: dark mode, export, backup, file sync, install
 
 import * as store from '../store.js';
 import { toFa, faDate, fileDate } from '../util.js';
@@ -11,7 +11,7 @@ import { VERSION } from '../version.js';
 
 async function backupFile(ext) {
   const json = JSON.stringify(await store.exportData());
-  // برای «فرستادن» پسوند txt لازم است؛ اندروید فایل json را در اشتراک‌گذاری نمی‌پذیرد
+  // "Send" needs a .txt extension; Android won't accept .json files when sharing
   const type = ext === 'txt' ? 'text/plain' : 'application/json';
   return new File([json], `fishdan-${fileDate()}.${ext}`, { type });
 }

@@ -1,4 +1,4 @@
-// موضوع‌ها: درخت موضوع اصلی ← فرعی، و همه‌ی فیش‌های یک موضوع از همه‌ی کتاب‌ها
+// Topics: the main topic → subtopic tree, and every fiche of a topic across all books
 
 import * as store from '../store.js';
 import { esc, toFa, norm } from '../util.js';

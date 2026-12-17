@@ -152,7 +152,7 @@ export function render(view, id) {
   };
 }
 
-// ارجاع درون‌متنی و منبع کامل، برای کپی در مقاله
+// In-text citation and full reference, for copying into a paper
 function citeSheet(b) {
   const ref = reference(b);
   const cite = inText(b, '42');

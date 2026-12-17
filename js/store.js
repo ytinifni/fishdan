@@ -1,19 +1,19 @@
-// ذخیره‌سازی محلی (IndexedDB) + وضعیت برنامه در حافظه
+// Local storage (IndexedDB) + in-memory app state
 //
-// همه‌ی داده‌ها روی همین دستگاه می‌مانند. موارد حذف‌شده به شکل «سنگ‌قبر»
-// ({id, deleted: true, updatedAt}) نگه داشته می‌شوند تا هنگام یکی کردن فایل
-// پشتیبان دو دستگاه، حذف‌ها هم منتقل شوند.
+// All data stays on this device. Deleted items are kept as "tombstones"
+// ({id, deleted: true, updatedAt}) so that when backup files from two devices
+// are merged, deletions carry over too.
 //
-// مدل داده:
+// Data model:
 //   book:    {id, title, authors[], translators[], publisher, place, year, status, cover,
 //             finishedAt, loan:{to, at}|null, createdAt, updatedAt}
 //   card:    {id, bookId, type, text, page, chapter, topic, subtopic, keywords[], starred,
 //             images[{id,w,h}], tables[{id, rows[][]}], links[cardId], createdAt, updatedAt}
-//   image:   {id, blob, createdAt}   ← جدا نگه داشته می‌شود تا برنامه با عکس‌های زیاد کند نشود
-//   review:  {id: cardId, box, due, off, updatedAt}   ← وضعیت مرور، جدا از فیش تا مرور کردن
-//            «آخرین ویرایش» فیش را عوض نکند
+//   image:   {id, blob, createdAt}   ← kept separately so many photos don't slow the app down
+//   review:  {id: cardId, box, due, off, updatedAt}   ← review state, kept apart from the fiche so reviewing
+//            doesn't change the fiche's "last edited" time
 //   project: {id, title, sections[{id, title, items[{id, cardId} | {id, note}]}], createdAt, updatedAt}
-//   prefs:   {key, value, updatedAt} در meta با کلید pref:… (مثل هدف سالانه) — همراه پشتیبان
+//   prefs:   {key, value, updatedAt} in meta under pref:… keys (e.g. the yearly goal), included in backups
 
 import { uid, norm, uniqSorted, blobToDataURL, dataURLToBlob } from './util.js';
 
@@ -50,7 +50,7 @@ async function run(storeNames, mode, fn) {
 
 const getAll = (name) => run([name], 'readonly', (tx) => tx.objectStore(name).getAll());
 
-// ---------- ثابت‌ها ----------
+// ---------- Constants ----------
 
 export const CARD_TYPES = {
   quote: { label: 'نقل‌قول', icon: 'quote', hint: 'جمله‌ی نویسنده را عیناً بنویسید…' },
@@ -66,7 +66,7 @@ export const BOOK_STATUS = {
   want: 'می‌خواهم بخوانم',
 };
 
-// ---------- سازگاری با داده‌های نسخه‌ی قبل ----------
+// ---------- Compatibility with older data ----------
 
 const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
@@ -81,7 +81,7 @@ function normalizeBook(b) {
   out.place ??= '';
   out.year ??= '';
   out.loan ??= null;
-  // کتاب‌های «خوانده‌ام» از نسخه‌ی قبل تاریخ پایان ندارند
+  // "Read" books from older versions have no finish date
   if (out.status === 'done' && !out.finishedAt) out.finishedAt = out.updatedAt || out.createdAt || 0;
   return out;
 }
@@ -90,7 +90,7 @@ function normalizeCard(c) {
   if (!c || c.deleted) return c;
   const out = { ...c };
   if (Array.isArray(c.tags)) {
-    // نسخه‌ی ۱: «موضوع‌ها» یک فهرست بود → اولی موضوع اصلی، بقیه واژه‌ی کلیدی
+    // Version 1: "topics" was a list → the first becomes the main topic, the rest keywords
     out.topic ??= c.tags[0] || '';
     out.keywords ??= c.tags.slice(1);
     delete out.tags;
@@ -114,7 +114,7 @@ function normalizeProject(p) {
   return out;
 }
 
-// ---------- وضعیت ----------
+// ---------- State ----------
 
 const state = { books: new Map(), cards: new Map(), reviews: new Map(), projects: new Map(), meta: {} };
 
@@ -131,7 +131,7 @@ export async function load() {
   meta.forEach((m) => (state.meta[m.key] = m.value));
 }
 
-// ---------- خواندن ----------
+// ---------- Reading ----------
 
 export const books = () => [...state.books.values()].filter((b) => !b.deleted);
 export const book = (id) => {
@@ -153,7 +153,7 @@ export const project = (id) => {
   return p && !p.deleted ? p : null;
 };
 
-// تنظیم‌هایی که بین دستگاه‌ها هم‌گام می‌شوند (مثل هدف سالانه)
+// Preferences synced between devices (e.g. the yearly goal)
 export const pref = (key, fallback = null) => state.meta[`pref:${key}`]?.value ?? fallback;
 export const setPref = (key, value) => setMeta(`pref:${key}`, { value, updatedAt: Date.now() });
 
@@ -163,9 +163,9 @@ export function lastActivity(b) {
   return t;
 }
 
-// فیش‌هایی که به این فیش پیوند داده‌اند
+// Fiches that link to this fiche
 export const backlinks = (id) => cards().filter((c) => c.links.includes(id) && c.id !== id);
-// پیوندهای دوطرفه، بدون تکرار
+// Two-way links, without duplicates
 export function related(c) {
   const out = new Map();
   for (const id of c.links) {
@@ -176,7 +176,7 @@ export function related(c) {
   return [...out.values()];
 }
 
-// موضوع‌ها به شکل درخت: موضوع اصلی ← موضوع‌های فرعی
+// Topics as a tree: main topic → subtopics
 export function topicTree() {
   const tree = new Map();
   for (const c of cards()) {
@@ -213,7 +213,7 @@ export function allKeywords() {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fa'));
 }
 
-// نویسندگان، مترجمان، ناشران و محل‌های نشر
+// Authors, translators, publishers and places of publication
 export const PEOPLE = {
   author: { label: 'نویسنده', plural: 'نویسندگان', of: (b) => b.authors },
   translator: { label: 'مترجم', plural: 'مترجمان', of: (b) => b.translators },
@@ -267,7 +267,7 @@ export function search(query, scope = 'all') {
   return out;
 }
 
-// ---------- نوشتن ----------
+// ---------- Writing ----------
 
 async function put(storeName, item) {
   const map = state[storeName];
@@ -287,7 +287,7 @@ export async function setMeta(key, value, notify = true) {
 export async function saveBook(data) {
   const now = Date.now();
   const prev = data.id ? state.books.get(data.id) : null;
-  // تاریخ تمام کردن کتاب برای آمار سالانه
+  // Date the book was finished, for yearly stats
   if (data.status === 'done' && prev?.status !== 'done' && !data.finishedAt) data = { ...data, finishedAt: now };
   if (data.status && data.status !== 'done' && prev?.status === 'done') data = { ...data, finishedAt: null };
   const b = normalizeBook({
@@ -320,7 +320,7 @@ export async function saveCard(data) {
 export async function deleteCard(id) {
   const prev = state.cards.get(id);
   await put('cards', { id, deleted: true, updatedAt: Date.now() });
-  return prev; // برای «بازگرداندن»
+  return prev; // For "undo"
 }
 
 export async function restoreCard(prev) {
@@ -342,7 +342,7 @@ export async function deleteBook(id) {
   emit();
 }
 
-// تغییر نام یک موضوع در همه‌ی فیش‌ها
+// Rename a topic across all fiches
 export async function renameTopic(oldName, newName, parent = null) {
   const key = norm(oldName);
   const changed = cards().filter((c) =>
@@ -357,7 +357,7 @@ export async function renameTopic(oldName, newName, parent = null) {
   return updated.length;
 }
 
-// ---------- مرور ----------
+// ---------- Review ----------
 
 export async function saveReview(r) {
   const item = { ...r, updatedAt: Date.now() };
@@ -367,7 +367,7 @@ export async function saveReview(r) {
   emit();
 }
 
-// ---------- نوشته‌ها (پروژه) ----------
+// ---------- Writing projects ----------
 
 export async function saveProject(data) {
   const now = Date.now();
@@ -388,7 +388,7 @@ export async function deleteProject(id) {
   await put('projects', { id, deleted: true, updatedAt: Date.now() });
 }
 
-// ---------- تصویرها ----------
+// ---------- Images ----------
 
 export async function putImage(blob) {
   const id = uid();
@@ -401,10 +401,10 @@ export async function getImage(id) {
   return rec?.blob || null;
 }
 
-// ---------- پشتیبان ----------
+// ---------- Backup ----------
 
 export async function exportData() {
-  // فقط تصویرهای فیش‌های موجود
+  // Only images of existing fiches
   const imageIds = new Set(cards().flatMap((c) => c.images.map((i) => i.id)));
   const images = [];
   for (const id of imageIds) {
@@ -427,7 +427,7 @@ export async function exportData() {
   };
 }
 
-// یکی کردن داده‌ی فایل پشتیبان با داده‌ی فعلی: برای هر مورد، نسخه‌ی تازه‌تر می‌ماند.
+// Merge backup data into the current data: for each item, the newer version wins.
 export async function mergeData(data) {
   if (!data || data.app !== 'fishdan' || !Array.isArray(data.books) || !Array.isArray(data.cards)) {
     throw new Error('invalid');
@@ -448,14 +448,14 @@ export async function mergeData(data) {
   };
   const newBooks = pick(state.books, data.books, 'books', normalizeBook);
   const newCards = pick(state.cards, data.cards, 'cards', normalizeCard);
-  // نسخه‌های قدیمی‌تر فایل پشتیبان این بخش‌ها را ندارند
+  // Older backup files don't have these sections
   const newReviews = pick(state.reviews, Array.isArray(data.reviews) ? data.reviews : [], 'reviews', (r) => r);
   const newProjects = pick(state.projects, Array.isArray(data.projects) ? data.projects : [], 'projects', normalizeProject);
   const newPrefs = (Array.isArray(data.prefs) ? data.prefs : []).filter(
     (p) => p && typeof p.key === 'string' && (p.updatedAt || 0) > (state.meta[`pref:${p.key}`]?.updatedAt || 0),
   );
 
-  // تصویرها تغییرناپذیرند؛ فقط آن‌هایی که نداریم اضافه می‌شوند
+  // Images are immutable; only the ones we don't have are added
   const newImages = [];
   for (const img of Array.isArray(data.images) ? data.images : []) {
     if (!img?.id || typeof img.data !== 'string') continue;
@@ -485,7 +485,7 @@ export async function mergeData(data) {
   return report;
 }
 
-// از مرورگر می‌خواهیم داده‌ها را هرگز خودکار پاک نکند
+// Ask the browser never to evict our data automatically
 let persistAsked = false;
 export async function requestPersistence() {
   if (persistAsked || !navigator.storage?.persist) return;
@@ -493,6 +493,6 @@ export async function requestPersistence() {
   try {
     if (!(await navigator.storage.persisted())) await navigator.storage.persist();
   } catch {
-    /* مهم نیست */
+    /* not important */
   }
 }

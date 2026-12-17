@@ -1,10 +1,10 @@
-// مرور روزانه‌ی فیش‌ها
+// Daily review of fiches
 import * as store from '../store.js';
 import { esc, toFa } from '../util.js';
 import { icon, topbar, topicLabel, tableHTML, hydrateImages, lightbox, fichesGrid, empty, toast, byline } from '../ui.js';
 import { dueCards, grade, stateOf, daysUntil, restore, dailyLimit, INTERVALS } from '../review.js';
 
-let extra = 0; // «چند فیش دیگر» در همین روز
+let extra = 0; // "A few more fiches" on the same day
 let showOff = false;
 
 const LIMITS = [5, 10, 20, 40];

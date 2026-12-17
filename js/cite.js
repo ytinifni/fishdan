@@ -1,13 +1,13 @@
-// ارجاع و فهرست منابع از روی اطلاعات کتاب
+// In-text citations and bibliography entries built from book metadata
 //
-// کتاب فارسی (شیوه‌ی رایج در مقاله‌های فارسی، بر پایه‌ی APA):
-//   درون‌متنی:  (فرانکل، ۱۴۰۲: ۴۲)
-//   منبع:       فرانکل، ویکتور (۱۴۰۲). انسان در جستجوی معنا. ترجمه‌ی نهضت صالحیان. تهران: درسا.
-// کتاب لاتین (APA 7):
-//   درون‌متنی:  (Frankl, 2006, p. 42)
-//   منبع:       Frankl, V. (2006). Man's search for meaning. Beacon Press.
+// Persian books (the style common in Persian papers, based on APA):
+//   in-text:    (فرانکل، ۱۴۰۲: ۴۲)
+//   reference:  فرانکل، ویکتور (۱۴۰۲). انسان در جستجوی معنا. ترجمه‌ی نهضت صالحیان. تهران: درسا.
+// Latin-script books (APA 7):
+//   in-text:    (Frankl, 2006, p. 42)
+//   reference:  Frankl, V. (2006). Man's search for meaning. Beacon Press.
 //
-// نام خانوادگی = آخرین کلمه‌ی نام (برای نام‌های چندبخشی ممکن است لازم باشد در Word اصلاح شود).
+// Surname = last word of the name (multi-part names may need fixing by hand in Word).
 
 import { toFa, joinFa } from './util.js';
 
@@ -64,7 +64,7 @@ export function reference(b) {
   return parts.join(' ');
 }
 
-// فهرست منابع مرتب (اول فارسی بر اساس الفبا، بعد لاتین)
+// Sorted bibliography (Persian first, alphabetically, then Latin)
 export function bibliography(books) {
   const key = (b) => (b.authors[0] ? splitName(b.authors[0]).last : b.title);
   const fa = books.filter((b) => !isLatin(b.title)).sort((a, b) => key(a).localeCompare(key(b), 'fa'));

@@ -1,12 +1,12 @@
-// «نوشته‌ها»: جمع کردن فیش‌ها از کتاب‌های مختلف در یک طرح (مقاله، پایان‌نامه، کتاب)،
-// مرتب کردن زیر سرفصل‌ها و گرفتن پیش‌نویس Word با ارجاع و فهرست منابع
+// Writing projects: gather fiches from different books into one plan (paper, thesis, book),
+// order them under headings and export a Word draft with citations and a bibliography
 import * as store from '../store.js';
 import { esc, toFa, uid, norm, debounce, faDate, fileDate } from '../util.js';
 import { icon, topbar, empty, toast, confirmBox, promptBox, sheet, ficheRow } from '../ui.js';
 import { inText, bibliography } from '../cite.js';
 import { buildDocx } from '../docx.js';
 
-// ---------- فهرست نوشته‌ها ----------
+// ---------- Project list ----------
 
 export function renderList(view) {
   const list = store.projects();
@@ -48,7 +48,7 @@ export async function newProject({ withCard = null } = {}) {
   return p;
 }
 
-// ---------- یک نوشته ----------
+// ---------- A single project ----------
 
 const cardsIn = (p) => p.sections.flatMap((s) => s.items.filter((i) => i.cardId).map((i) => i.cardId));
 
@@ -169,7 +169,7 @@ export function renderProject(view, id) {
         save((n) => {
           const items = n.sections[si].items;
           if (op === 'del') items.splice(ii, 1);
-          // در مرز بخش، فیش به بخش قبلی/بعدی می‌رود
+          // At a section boundary, the item moves into the previous/next section
           else if (op === 'up' && ii === 0 && si > 0) n.sections[si - 1].items.push(items.shift());
           else if (op === 'down' && ii === items.length - 1 && si < n.sections.length - 1) n.sections[si + 1].items.unshift(items.pop());
           else move(items, ii, op === 'up' ? -1 : 1);
@@ -183,7 +183,7 @@ export function renderProject(view, id) {
         ta.style.height = `${ta.scrollHeight + 2}px`;
       };
       requestAnimationFrame(grow);
-      // با شناسه پیدا می‌شود، نه جایگاه — شاید ترتیب در این فاصله عوض شده باشد
+      // Looked up by id, not position: the order may have changed in the meantime
       const itemId = p.sections[si].items[ii].id;
       let pending = false;
       const write = () => {
@@ -200,7 +200,7 @@ export function renderProject(view, id) {
         grow();
         persist();
       });
-      // کمی بعد از blur، تا اگر کاربر روی دکمه‌ای زده، کلیکش با بازسازی صفحه گم نشود
+      // Shortly after blur, so a click on a button isn't lost to the re-render
       ta.addEventListener('blur', () => setTimeout(write, 250));
     });
     el.querySelector('[data-add-note]').onclick = async () => {
@@ -215,7 +215,7 @@ export function renderProject(view, id) {
   });
 }
 
-// ---------- انتخاب چند فیش ----------
+// ---------- Multi-select fiche picker ----------
 
 function pickCards(already, onDone) {
   let topic = '';
@@ -280,7 +280,7 @@ function pickCards(already, onDone) {
       d.querySelector('[data-close]').onclick = () => d.close();
       ok.onclick = () => {
         d.close();
-        // به ترتیبی که در فهرست آمده‌اند
+        // In the order they appear in the list
         onDone([...chosen]);
       };
       paint();
@@ -288,7 +288,7 @@ function pickCards(already, onDone) {
   );
 }
 
-// ---------- افزودن یک فیش به نوشته (از ویرایشگر) ----------
+// ---------- Add a fiche to a project (from the editor) ----------
 
 export function addToProject(cardId) {
   const list = store.projects();
@@ -339,7 +339,7 @@ export function addToProject(cardId) {
 
 export const projectsOf = (cardId) => store.projects().filter((p) => cardsIn(p).includes(cardId));
 
-// ---------- خروجی ----------
+// ---------- Export ----------
 
 function exportSheet(p) {
   sheet(
@@ -377,7 +377,7 @@ function exportSheet(p) {
   );
 }
 
-// محتوای نوشته به شکل بلوک‌های مستقل از قالب
+// Project content as format-independent blocks
 function outline(p, { cite, labels }) {
   const used = new Map();
   const sections = p.sections.map((s) => ({

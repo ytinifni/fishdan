@@ -1,4 +1,4 @@
-// نقشه‌ی پیوند فیش‌ها — چیدمان نیرو-محور ساده روی canvas
+// Link map of fiches: a simple force-directed layout on a canvas
 import * as store from '../store.js';
 import { toFa } from '../util.js';
 import { icon, topbar, empty, ficheRow } from '../ui.js';
@@ -33,12 +33,12 @@ function buildGraph() {
   return { nodes: [...nodes.values()], edges };
 }
 
-// چیدمان: دافعه بین همه، کشش در امتداد یال‌ها، کشش ملایم به مرکز
+// Layout: repulsion between all nodes, attraction along edges, gentle pull to the center
 function layout({ nodes, edges }) {
   const n = nodes.length;
   const R = 40 * Math.sqrt(n);
   nodes.forEach((p, i) => {
-    const a = i * 2.399963; // زاویه‌ی طلایی برای پخش اولیه
+    const a = i * 2.399963; // Golden angle for the initial spread
     const r = R * Math.sqrt((i + 0.5) / n);
     p.x = r * Math.cos(a);
     p.y = r * Math.sin(a);
@@ -188,13 +188,13 @@ export function render(view, focusId) {
       ctx.globalAlpha = dim ? 0.3 : 1;
       ctx.beginPath();
       ctx.arc(x, y, r + 2, 0, Math.PI * 2);
-      ctx.fillStyle = theme.paper; // حلقه‌ی هم‌رنگ زمینه، برای جدا شدن نقطه‌های روی هم
+      ctx.fillStyle = theme.paper; // Ring in the background color, to separate overlapping nodes
       ctx.fill();
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = p === selected ? theme.accent : near?.has(p) ? theme.accent : theme.ink3;
       ctx.fill();
-      // برچسب: برای نقطه‌ی انتخاب‌شده و همسایه‌هایش، یا پرپیوندها وقتی بزرگ‌نمایی شده
+      // Labels: for the selected node and its neighbors, or well-linked nodes when zoomed in
       if (p === selected || near?.has(p) || (scale > 1.1 && p.deg >= 3)) {
         const label = (p.c.text || '[بدون متن]').replace(/\s+/g, ' ').slice(0, 22) + (p.c.text.length > 22 ? '…' : '');
         ctx.font = `${p === selected ? 700 : 500} 12px Vazirmatn, sans-serif`;
@@ -220,7 +220,7 @@ export function render(view, focusId) {
     pickEl.innerHTML = `${ficheRow(selected.c)}<small>${toFa(n)} فیش مرتبط</small>`;
   };
 
-  // ---------- جابه‌جایی، بزرگ‌نمایی، انتخاب ----------
+  // ---------- Pan, zoom, select ----------
   const pointers = new Map();
   let moved = false;
   let pinch = null;
@@ -269,7 +269,7 @@ export function render(view, focusId) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
     if (moved || !pos || e.type === 'pointercancel') return;
-    // نزدیک‌ترین نقطه (محدوده‌ی لمس بزرگ‌تر از خود نقطه)
+    // Nearest node (the touch target is larger than the node itself)
     let best = null;
     let bestD = 24;
     for (const p of g.nodes) {

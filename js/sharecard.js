@@ -1,5 +1,5 @@
-// ساختن کارت تصویری از یک فیش برای استوری یا پست (اینستاگرام، تلگرام، …)
-// همه‌چیز روی canvas کشیده می‌شود؛ خروجی PNG با عرض ۱۰۸۰ پیکسل.
+// Builds an image card from a fiche for a story or post (Instagram, Telegram, …)
+// Everything is drawn on a canvas; the output is a 1080px-wide PNG.
 
 import * as store from './store.js';
 import { esc, toFa, joinFa, coverColor } from './util.js';
@@ -14,7 +14,7 @@ export const FORMATS = {
 export const THEMES = {
   paper: { label: 'کاغذی', swatch: 'linear-gradient(160deg,#fffcf5 55%,#e6dac4)' },
   night: { label: 'شب', swatch: 'linear-gradient(160deg,#2a211b,#120f0d)' },
-  cover: { label: 'جلد کتاب', swatch: null }, // رنگ جلد همان کتاب
+  cover: { label: 'جلد کتاب', swatch: null }, // The book's own cover color
   minimal: { label: 'ساده', swatch: 'linear-gradient(90deg,#fbf8f2 80%,var(--tc) 80%)' },
 };
 
@@ -22,7 +22,7 @@ const TYPE_COLORS = { quote: '#34598a', summary: '#3f7a4f', idea: '#b5641c', que
 const FONT = 'Vazirmatn';
 const font = (weight, size) => `${weight} ${size}px ${FONT}, Tahoma, sans-serif`;
 
-// ---------- ابزار رنگ ----------
+// ---------- Color helpers ----------
 
 function mix(hex, target, amount) {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -31,7 +31,7 @@ function mix(hex, target, amount) {
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * amount)).join(',')})`;
 }
 
-// ---------- ابزار متن ----------
+// ---------- Text helpers ----------
 
 function wrap(ctx, text, maxW) {
   const lines = [];
@@ -55,7 +55,7 @@ function wrap(ctx, text, maxW) {
   return lines;
 }
 
-// بزرگ‌ترین اندازه‌ای که متن در کادر جا شود
+// The largest font size at which the text fits in the box
 function fit(ctx, text, { maxW, maxH, max, min = 28, weight = 500, lh = 1.85 }) {
   for (let s = max; s >= min; s -= 2) {
     ctx.font = font(weight, s);
@@ -84,7 +84,7 @@ function drawLines(ctx, lines, x, top, lineH) {
   lines.forEach((l, i) => ctx.fillText(l, x, top + i * lineH + lineH / 2));
 }
 
-// نشان کوچک فیش‌دان: دو کارت روی هم + نام
+// Small Fishdan mark: two stacked cards + the name
 function brand(ctx, cx, cy, color, cardColor = color) {
   ctx.save();
   ctx.font = font(700, 26);
@@ -153,8 +153,8 @@ function miniCover(ctx, x, y, w, h, data) {
   ctx.restore();
 }
 
-// ---------- طرح‌ها ----------
-// هر طرح: (ctx, W, H, f, d) ← f = قالب، d = داده‌ها؛ برمی‌گرداند {truncated}
+// ---------- Templates ----------
+// Each template: (ctx, W, H, f, d) where f = format, d = data; returns {truncated}
 
 function paper(ctx, W, H, f, d) {
   const bg = ctx.createRadialGradient(W / 2, H * 0.4, 100, W / 2, H / 2, H * 0.8);
@@ -169,7 +169,7 @@ function paper(ctx, W, H, f, d) {
   const B = H - f.safeBottom - 76;
   const cw = R - L;
 
-  // کارت
+  // Card
   ctx.save();
   ctx.shadowColor = 'rgba(80,50,20,.28)';
   ctx.shadowBlur = 50;
@@ -186,13 +186,13 @@ function paper(ctx, W, H, f, d) {
   ctx.fillStyle = d.tc;
   ctx.fillRect(L, T, cw, 14);
 
-  // خط حاشیه‌ی دفتر
+  // Notebook margin line
   const marginX = R - 58;
   ctx.fillStyle = 'rgba(178,58,44,.32)';
   ctx.fillRect(marginX, T + 14, 2, B - T - 14);
 
   ctx.direction = 'rtl';
-  // سربرگ
+  // Header
   let y = T + 74;
   ctx.fillStyle = d.tc;
   ctx.beginPath();
@@ -216,7 +216,7 @@ function paper(ctx, W, H, f, d) {
     ctx.fillText(ellipsize(ctx, d.topic, cw - 140), marginX - 30, y);
   }
 
-  // متن روی خطوط
+  // Text on the ruled lines
   const footH = 190;
   const textTop = y + 56;
   const textBottom = B - footH - 20;
@@ -233,7 +233,7 @@ function paper(ctx, W, H, f, d) {
   ctx.textAlign = 'right';
   drawLines(ctx, r.lines, tx, start - r.lineH * 0.06, r.lineH);
 
-  // پانویس: کتاب
+  // Footer: the book
   const fy = B - footH;
   ctx.setLineDash([3, 7]);
   ctx.strokeStyle = '#cdbfa8';
@@ -263,7 +263,7 @@ function paper(ctx, W, H, f, d) {
 }
 
 function centered(ctx, W, H, f, d, s) {
-  // چیدمان مشترک طرح‌های «شب» و «جلد کتاب»: همه‌چیز وسط‌چین
+  // Shared layout for the "night" and "book cover" templates: everything centered
   const top = f.safeTop + s.inset;
   const bottom = H - f.safeBottom - s.inset - 70;
   const maxW = W - 2 * (s.inset + 90);
@@ -345,7 +345,7 @@ function night(ctx, W, H, f, d) {
   glow.addColorStop(1, 'rgba(214,120,70,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
-  // ذره‌های ریز نور
+  // Tiny specks of light
   let seed = 7;
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
   ctx.fillStyle = 'rgba(255,230,200,.10)';
@@ -377,14 +377,14 @@ function bookCover(ctx, W, H, f, d) {
   hl.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = hl;
   ctx.fillRect(0, 0, W, H);
-  // عطف کتاب در سمت راست
+  // Book spine on the right side
   const spine = ctx.createLinearGradient(W, 0, W - 60, 0);
   spine.addColorStop(0, 'rgba(0,0,0,.30)');
   spine.addColorStop(0.7, 'rgba(255,255,255,.10)');
   spine.addColorStop(1, 'rgba(0,0,0,.08)');
   ctx.fillStyle = spine;
   ctx.fillRect(W - 60, 0, 60, H);
-  // قاب طلایی دوخطه
+  // Double gold frame
   const t = f.safeTop - 20;
   const b = H - f.safeBottom + 20;
   ctx.strokeStyle = 'rgba(255,232,190,.5)';
@@ -463,7 +463,7 @@ function minimal(ctx, W, H, f, d) {
 
 const DRAW = { paper, night, cover: bookCover, minimal };
 
-// ---------- رسم ----------
+// ---------- Drawing ----------
 
 async function loadImage(src) {
   if (!src) return null;
@@ -502,7 +502,7 @@ export async function renderCard(canvas, card, { format = 'story', theme = 'pape
   return DRAW[theme](ctx, f.w, f.h, f, d);
 }
 
-// ---------- پنجره ----------
+// ---------- Dialog ----------
 
 const PREF_KEY = 'fishdan-sharecard';
 
