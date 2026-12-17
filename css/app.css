@@ -1456,6 +1456,8 @@ a.flow-node.small:hover { border-inline-start-color: var(--accent); }
 .help-sec p { margin: 0 0 12px; }
 .help-sec b { color: var(--ink); }
 .help-sec .icon { width: 18px; height: 18px; vertical-align: -3px; }
+.help-sub { display: flex; align-items: center; gap: 8px; margin: 22px 0 8px; font-size: 17px; }
+.help-sub .icon { color: var(--accent); }
 .help-list { margin: 0 0 14px; padding-inline-start: 20px; display: grid; gap: 6px; }
 .help-list li::marker { color: var(--accent); }
 

@@ -31,6 +31,7 @@ const FILES = [
   './js/cite.js',
   './js/review.js',
   './js/version.js',
+  './js/diskfile.js',
   './js/views/library.js',
   './js/views/book.js',
   './js/views/editor.js',

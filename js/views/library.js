@@ -2,6 +2,7 @@ import * as store from '../store.js';
 import { esc, toFa, toEn, joinFa, resizeImage, imageErrorMessage } from '../util.js';
 import { icon, topbar, cover, empty, sheet, toast, chipInput, suggestList } from '../ui.js';
 import { installable, promptInstall, backupDue } from '../pwa.js';
+import { diskStatus, reconnect } from '../diskfile.js';
 import { isDark, toggleTheme } from '../theme.js';
 import { dueCards, ficheOfDay } from '../review.js';
 import { jalali } from './stats.js';
@@ -96,6 +97,7 @@ export function render(view) {
   });
   view.querySelector('[data-add-book]').onclick = () => bookForm();
   view.querySelector('[data-install]')?.addEventListener('click', promptInstall);
+  view.querySelector('[data-disk-reconnect]')?.addEventListener('click', () => reconnect().catch(() => {}));
   bindThemeButton(view, again);
 }
 
@@ -137,6 +139,14 @@ function today() {
 
 function banners() {
   let html = '';
+  const disk = diskStatus();
+  if (disk.state === 'permission' || disk.state === 'error') {
+    html += `
+      ${disk.state === 'permission' ? '<button class="banner warn" data-disk-reconnect>' : '<a class="banner warn" href="#/settings">'}
+        ${icon('download')}
+        <span><b>ذخیره روی دیسک متوقف است</b>${disk.state === 'permission' ? `برای ادامه‌ی ذخیره در «${esc(disk.name)}» اینجا بزنید و اجازه بدهید.` : esc(disk.error)}</span>
+      ${disk.state === 'permission' ? '</button>' : '</a>'}`;
+  }
   if (backupDue()) {
     html += `
       <a class="banner warn" href="#/settings">
