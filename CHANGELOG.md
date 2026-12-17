@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-17
+
 ### Added
 - In-app guide («راهنمای فیش‌دان», `#/help`) covering every feature in plain
   language, with screenshots, diagrams (overview, fiche types, topic tree, review
@@ -68,7 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   images, tables and links; search; print, PDF and Word export; share cards; dark
   mode; single-file backup and merge between devices; offline PWA.
 
-[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.2.0...develop
+[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.3.0...develop
+[1.3.0]: https://github.com/ytinifni/fishdan/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ytinifni/fishdan/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/ytinifni/fishdan/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ytinifni/fishdan/compare/v1.0.0...v1.1.0
