@@ -1,4 +1,4 @@
-// نوشتن و ویرایش فیش — ذخیره‌ی خودکار، بدون دکمه‌ی «ذخیره»
+// Writing and editing a fiche: autosave, no "save" button
 
 import * as store from '../store.js';
 import { esc, toEn, toFa, norm, debounce, faDate, uid, resizeToBlob, imageErrorMessage } from '../util.js';
@@ -6,9 +6,11 @@ import { icon, topbar, toast, chipInput, suggestList, hydrateImages, lightbox, f
 import { openExport } from '../export.js';
 import { openShareCard } from '../sharecard.js';
 import { openOcr } from '../ocr.js';
-import { suggestKeywords } from '../keywords.js';
+import { suggestKeywords, similarCards } from '../keywords.js';
+import { summarize, sentences } from '../summarize.js';
+import { addToProject, projectsOf } from './projects.js';
 
-const CARRY_KEY = 'fishdan-carry'; // «فیش بعدی» موضوع را به فیش تازه منتقل می‌کند
+const CARRY_KEY = 'fishdan-carry'; // "Next fiche" carries the topic over to the new fiche
 
 export function render(view, { cardId, bookId }) {
   const existing = cardId ? store.card(cardId) : null;
@@ -22,7 +24,7 @@ export function render(view, { cardId, bookId }) {
     return;
   }
 
-  // برای فیش تازه: نوع، صفحه و فصل فیش قبلی همین کتاب را پیشنهاد می‌دهیم
+  // For a new fiche: suggest the type, page and chapter of the last fiche of this book
   const last = store.meta(`last:${b.id}`) || {};
   const carry = JSON.parse(sessionStorage.getItem(CARRY_KEY) || 'null');
   sessionStorage.removeItem(CARRY_KEY);
@@ -50,6 +52,7 @@ export function render(view, { cardId, bookId }) {
       sub: esc(b.title),
       back: `#/book/${b.id}`,
       actions: `<span class="save-state" aria-live="polite"></span>
+        <button class="icon-btn star-btn ${draft.starred ? 'on' : ''}" data-star aria-pressed="${!!draft.starred}" aria-label="ستاره" title="ستاره‌دار کردن — در مرور و «فیش روز» بیشتر می‌آید">${icon('star')}</button>
         <button class="icon-btn" data-sharecard aria-label="کارت برای استوری و پست" title="کارت برای استوری و پست">${icon('sparkle')}</button>
         <button class="icon-btn" data-print aria-label="چاپ یا PDF این فیش" title="چاپ، PDF یا Word این فیش">${icon('printer')}</button>`,
     })}
@@ -75,6 +78,7 @@ export function render(view, { cardId, bookId }) {
           <label class="btn small ghost">${icon('camera')}تصویر<input type="file" accept="image/*" multiple hidden data-add-image></label>
           <button type="button" class="btn small ghost" data-add-table>${icon('table')}جدول</button>
           <button type="button" class="btn small ghost" data-add-link>${icon('link')}پیوند به فیش</button>
+          <button type="button" class="btn small ghost" data-summarize hidden>${icon('summary')}خلاصه</button>
         </div>
       </div>
 
@@ -114,6 +118,16 @@ export function render(view, { cardId, bookId }) {
         <div class="related-list"></div>
       </section>
 
+      <section class="similar" hidden>
+        <h3 class="field-label">${icon('sparkle')}فیش‌های هم‌محتوا<small>پیشنهاد خودکار</small></h3>
+        <div class="similar-list"></div>
+      </section>
+
+      <div class="in-projects">
+        <span class="in-projects-list"></span>
+        <button type="button" class="btn small ghost" data-to-project>${icon('pen')}افزودن به نوشته</button>
+      </div>
+
       ${existing ? `<p class="editor-date">نوشته‌شده در ${faDate(existing.createdAt)}</p>` : ''}
 
       <div class="editor-actions">
@@ -131,7 +145,7 @@ export function render(view, { cardId, bookId }) {
   const stateEl = $('.save-state');
   let dirty = false;
 
-  // ---------- ذخیره ----------
+  // ---------- Saving ----------
 
   const hasContent = () =>
     draft.text.trim() || draft.images.length || draft.tables.some((t) => t.rows.flat().some((x) => x.trim()));
@@ -139,7 +153,7 @@ export function render(view, { cardId, bookId }) {
   const persist = async () => {
     if (!dirty) return;
     dirty = false;
-    if (!saved && !hasContent()) return; // فیش خالی ساخته نمی‌شود
+    if (!saved && !hasContent()) return; // An empty fiche is never created
     await store.saveCard(draft);
     if (!saved) {
       saved = true;
@@ -156,7 +170,7 @@ export function render(view, { cardId, bookId }) {
     save();
   };
 
-  // ---------- متن ----------
+  // ---------- Text ----------
 
   const grow = () => {
     textarea.style.height = 'auto';
@@ -179,7 +193,7 @@ export function render(view, { cardId, bookId }) {
     };
   });
 
-  // ---------- صفحه، فصل، موضوع ----------
+  // ---------- Page, chapter, topic ----------
 
   $('input[name=page]').addEventListener('input', (e) => {
     draft.page = toEn(e.target.value).replace(/[^\d\-–]/g, '');
@@ -207,10 +221,10 @@ export function render(view, { cardId, bookId }) {
     },
   });
 
-  // ---------- پیشنهاد واژه‌ی کلیدی از متن ----------
+  // ---------- Keyword suggestions from the text ----------
 
   const paintAutoKeywords = () => {
-    // با تأخیر اجرا می‌شود؛ شاید کاربر تا آن موقع از ویرایشگر رفته باشد
+    // Runs after a delay; the user may have left the editor by then
     const row = $('.kw-auto');
     if (!row?.isConnected) return;
     const list = suggestKeywords(draft.text, { exclude: draft.keywords, selfId: draft.id });
@@ -229,7 +243,7 @@ export function render(view, { cardId, bookId }) {
   textarea.addEventListener('input', autoKeywords);
   paintAutoKeywords();
 
-  // ---------- تصویرها ----------
+  // ---------- Images ----------
 
   const paintImages = () => {
     const box = $('.attach-images');
@@ -259,7 +273,7 @@ export function render(view, { cardId, bookId }) {
       };
     });
   };
-  // متن خوانده‌شده به انتهای متن فیش اضافه می‌شود
+  // Recognized text is appended to the end of the fiche text
   const insertText = (text) => {
     draft.text = draft.text.trim() ? `${draft.text.trimEnd()}\n\n${text}` : text;
     textarea.value = draft.text;
@@ -272,8 +286,8 @@ export function render(view, { cardId, bookId }) {
     const id = await store.putImage(blob);
     draft.images.push({ id, w: width, h: height });
   };
-  // ورودی فایل پیش از باز شدن انتخابگر خالی می‌شود (نه بعد از انتخاب) تا فایل انتخاب‌شده
-  // تا وقتی خوانده می‌شود معتبر بماند و انتخاب دوباره‌ی همان عکس هم کار کند
+  // The file input is cleared before the picker opens (not after picking) so the chosen file
+  // stays valid while it is being read, and picking the same photo again still works
   $('[data-ocr-file]').onclick = $('[data-add-image]').onclick = (e) => {
     e.target.value = '';
   };
@@ -310,7 +324,7 @@ export function render(view, { cardId, bookId }) {
   };
   paintImages();
 
-  // ---------- جدول‌ها ----------
+  // ---------- Tables ----------
 
   const paintTables = () => {
     const box = $('.attach-tables');
@@ -385,7 +399,7 @@ export function render(view, { cardId, bookId }) {
   };
   paintTables();
 
-  // ---------- پیوند به فیش‌های دیگر ----------
+  // ---------- Links to other fiches ----------
 
   const paintRelated = () => {
     const own = draft.links.map(store.card).filter(Boolean);
@@ -418,9 +432,73 @@ export function render(view, { cardId, bookId }) {
   };
   paintRelated();
 
-  // ---------- دکمه‌ها ----------
+  // ---------- Similar fiches ----------
 
-  // پیش از چاپ یا ساختن کارت، آخرین تغییرات ذخیره می‌شود
+  const paintSimilar = () => {
+    const box = $('.similar');
+    if (!box?.isConnected) return;
+    const list = saved ? similarCards({ ...draft, keywords: draft.keywords }, { limit: 4, exclude: [...draft.links, ...store.backlinks(draft.id).map((c) => c.id)] }) : [];
+    box.hidden = !list.length;
+    $('.similar-list').innerHTML = list
+      .map(({ card }) => ficheRow(card, `<button type="button" class="btn small ghost" data-link-similar="${card.id}" title="پیوند به این فیش">${icon('link')}پیوند</button>`))
+      .join('');
+    $('.similar-list')
+      .querySelectorAll('[data-link-similar]')
+      .forEach((btn) => {
+        btn.onclick = () => {
+          draft.links.push(btn.dataset.linkSimilar);
+          paintRelated();
+          paintSimilar();
+          changed();
+          save.flush();
+          toast('پیوند برقرار شد');
+        };
+      });
+  };
+  const similarLater = debounce(paintSimilar, 1200);
+  textarea.addEventListener('input', similarLater);
+  paintSimilar();
+
+  // ---------- Star, projects, summary ----------
+
+  $('[data-star]').onclick = () => {
+    if (!saved && !hasContent()) {
+      toast('اول کمی از متن فیش را بنویسید');
+      return textarea.focus();
+    }
+    draft.starred = !draft.starred;
+    $('[data-star]').classList.toggle('on', draft.starred);
+    $('[data-star]').setAttribute('aria-pressed', draft.starred);
+    changed();
+    save.flush();
+    toast(draft.starred ? 'ستاره‌دار شد' : 'ستاره برداشته شد');
+  };
+
+  const paintProjects = () => {
+    const el = $('.in-projects-list');
+    if (!el?.isConnected) return;
+    const ps = saved ? projectsOf(draft.id) : [];
+    el.innerHTML = ps.length ? `در نوشته‌ی ${ps.map((p) => `<a href="#/project/${p.id}">«${esc(p.title)}»</a>`).join('، ')}` : '';
+  };
+  paintProjects();
+  const unsubProjects = store.subscribe(paintProjects);
+  $('[data-to-project]').onclick = async () => {
+    const c = await savedCard();
+    if (c) addToProject(c.id);
+  };
+
+  const sumBtn = $('[data-summarize]');
+  const paintSumBtn = () => (sumBtn.hidden = sentences(draft.text).length < 4);
+  textarea.addEventListener('input', debounce(paintSumBtn, 400));
+  paintSumBtn();
+  sumBtn.onclick = async () => {
+    const c = await savedCard();
+    if (c) summarySheet({ items: [{ text: c.text }], book: b, source: c });
+  };
+
+  // ---------- Buttons ----------
+
+  // Before printing or making a card, the latest changes are saved
   const savedCard = async () => {
     if (!hasContent()) {
       toast('اول متن فیش را بنویسید');
@@ -475,8 +553,9 @@ export function render(view, { cardId, bookId }) {
   document.addEventListener('keydown', onKey);
   document.addEventListener('visibilitychange', onHide);
 
-  // پاک‌سازی هنگام رفتن به صفحه‌ی دیگر
+  // Clean up when navigating to another page
   return () => {
+    unsubProjects();
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('visibilitychange', onHide);
     save.cancel();
@@ -484,7 +563,7 @@ export function render(view, { cardId, bookId }) {
   };
 }
 
-// پنجره‌ی انتخاب فیش برای پیوند
+// Dialog for picking a fiche to link to
 function pickCard(draft, onPick) {
   sheet(
     `<div class="picker">
@@ -505,7 +584,7 @@ function pickCard(draft, onPick) {
         listEl.innerHTML = items.length
           ? items.map((c) => `<button type="button" class="pick" data-id="${c.id}">${ficheRow(c)}</button>`).join('')
           : '<p class="hint">فیشی پیدا نشد.</p>';
-        // ficheRow یک لینک دارد؛ اینجا فقط انتخاب می‌خواهیم
+        // ficheRow contains a link; here we only want selection
         listEl.querySelectorAll('.pick a').forEach((a) => a.removeAttribute('href'));
         listEl.querySelectorAll('.pick').forEach((btn) => {
           btn.onclick = () => {
@@ -517,6 +596,82 @@ function pickCard(draft, onPick) {
       };
       input.addEventListener('input', debounce(paint, 150));
       d.querySelector('[data-close]').onclick = () => d.close();
+      paint();
+    },
+  );
+}
+
+// ---------- Extractive summary ----------
+
+const LENGTHS = { short: { ratio: 0.2, min: 1, max: 4, label: 'کوتاه' }, mid: { ratio: 0.35, min: 2, max: 7, label: 'متوسط' }, long: { ratio: 0.5, min: 3, max: 12, label: 'بلند' } };
+
+/**
+ * items: [{text, ref}]: the text of one fiche or all fiches of a book (ref = source fiche)
+ * The chosen sentences become a "summary" fiche that links back to its source fiches.
+ */
+export function summarySheet({ items, book, source = null, title = 'خلاصه‌ی خودکار' }) {
+  let len = 'mid';
+  sheet(
+    `<div class="summary-sheet">
+      <h2>${icon('summary')}${esc(title)}</h2>
+      <p class="hint">مهم‌ترین جمله‌های خود متن، بدون بازنویسی. پیش از ذخیره می‌توانید ویرایشش کنید.</p>
+      <div class="segmented wide" role="radiogroup" aria-label="اندازه‌ی خلاصه">
+        ${Object.entries(LENGTHS).map(([k, l]) => `<label><input type="radio" name="len" value="${k}" ${k === len ? 'checked' : ''}><span>${l.label}</span></label>`).join('')}
+      </div>
+      <label class="field"><span data-count></span><textarea rows="8"></textarea></label>
+      <div class="row-end">
+        <button type="button" class="btn ghost" data-close>بستن</button>
+        <button type="button" class="btn" data-copy>${icon('copy')}کپی</button>
+        <button type="button" class="btn primary" data-make>${icon('plus')}ساختن فیش خلاصه</button>
+      </div>
+    </div>`,
+    (d) => {
+      const ta = d.querySelector('textarea');
+      let picked = [];
+      const paint = () => {
+        picked = summarize(items, LENGTHS[len]);
+        const multi = items.length > 1;
+        ta.value = picked
+          .map((s) => (multi && s.ref?.page ? `${s.text} (ص ${toFa(s.ref.page)})` : s.text))
+          .join(multi ? '\n\n' : ' ');
+        const total = items.reduce((a, it) => a + sentences(it.text).length, 0);
+        d.querySelector('[data-count]').textContent = `${toFa(picked.length)} جمله از ${toFa(total)}`;
+        requestAnimationFrame(() => {
+          ta.style.height = 'auto';
+          ta.style.height = `${Math.min(ta.scrollHeight + 4, innerHeight * 0.5)}px`;
+        });
+      };
+      d.querySelectorAll('input[name=len]').forEach((r) => (r.onchange = () => ((len = r.value), paint())));
+      d.querySelector('[data-close]').onclick = () => d.close();
+      d.querySelector('[data-copy]').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(ta.value);
+          toast('کپی شد');
+        } catch {
+          ta.select();
+          toast('متن انتخاب شد؛ کپی کنید');
+        }
+      };
+      d.querySelector('[data-make]').onclick = async () => {
+        const text = ta.value.trim();
+        if (!text) return;
+        const refs = [...new Set(picked.map((s) => s.ref?.id).filter(Boolean))];
+        const pages = picked.map((s) => Number(s.ref?.page)).filter((n) => n > 0);
+        const c = await store.saveCard({
+          bookId: book.id,
+          type: 'summary',
+          text,
+          page: source ? source.page : pages.length ? `${Math.min(...pages)}${Math.max(...pages) > Math.min(...pages) ? `-${Math.max(...pages)}` : ''}` : '',
+          chapter: source?.chapter || '',
+          topic: source?.topic || '',
+          subtopic: source?.subtopic || '',
+          keywords: source ? [...source.keywords] : [],
+          links: source ? [source.id] : refs.slice(0, 30),
+        });
+        d.close();
+        location.hash = `#/card/${c.id}`;
+        toast('فیش خلاصه ساخته شد');
+      };
       paint();
     },
   );

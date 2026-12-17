@@ -1,4 +1,4 @@
-// جستجو: همه‌چیز، فیش‌ها، کتاب‌ها، نویسنده، مترجم، ناشر، واژه‌ی کلیدی
+// Search: everything, fiches, books, author, translator, publisher, keyword
 
 import * as store from '../store.js';
 import { esc, toFa, debounce, joinFa } from '../util.js';
@@ -29,7 +29,7 @@ const st = { scope: 'all', q: '' };
 
 const bookRow = (b) => `
   <a class="book-row" href="#/book/${b.id}">${cover(b, 'sm')}
-    <span><b>${esc(b.title)}</b><small>${esc([joinFa(b.authors), b.publisher, toFa(b.year)].filter(Boolean).join(' · '))}</small></span>
+    <span><b>${esc(b.title)}</b><small>${esc([joinFa(b.authors), b.publisher, toFa(b.year)].filter(Boolean).join('، '))}</small></span>
   </a>`;
 
 export function render(view, scope, q) {
@@ -60,7 +60,7 @@ export function render(view, scope, q) {
     st.q = query;
     const r = store.search(query, st.scope);
 
-    // نمای فهرستی وقتی چیزی تایپ نشده
+    // List view when nothing has been typed
     if (!query) {
       if (st.scope in store.PEOPLE) return (out.innerHTML = peopleList(r.people, true));
       if (st.scope === 'keyword') return (out.innerHTML = keywordCloud());
@@ -111,7 +111,7 @@ function booksList(books) {
     <div class="book-rows">${books.sort((a, b) => a.title.localeCompare(b.title, 'fa')).map(bookRow).join('')}</div>`;
 }
 
-// نویسندگان/مترجمان/ناشران با کتاب‌هایشان
+// Authors/translators/publishers with their books
 function peopleList(list, standalone) {
   if (!list.length) return '<p class="hint">کسی پیدا نشد.</p>';
   return `
@@ -122,7 +122,7 @@ function peopleList(list, standalone) {
           (p) => `
         <section class="person-card">
           <h4>${icon(p.kind === 'publisher' ? 'folder' : 'user')}${esc(p.name)}
-            <small>${store.PEOPLE[p.kind].label} · ${toFa(p.books.length)} کتاب</small></h4>
+            <small>${store.PEOPLE[p.kind].label}، ${toFa(p.books.length)} کتاب</small></h4>
           <div class="book-rows">${p.books.map(bookRow).join('')}</div>
         </section>`,
         )

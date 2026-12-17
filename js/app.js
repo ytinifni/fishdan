@@ -1,4 +1,4 @@
-// نقطه‌ی شروع برنامه: مسیریابی ساده با # و اتصال بخش‌ها
+// App entry point: simple hash routing and wiring of the views
 
 import * as store from './store.js';
 import { initPwa } from './pwa.js';
@@ -9,6 +9,10 @@ import * as editor from './views/editor.js';
 import * as search from './views/search.js';
 import * as topics from './views/topics.js';
 import * as settings from './views/settings.js';
+import * as review from './views/review.js';
+import * as projects from './views/projects.js';
+import * as stats from './views/stats.js';
+import * as graph from './views/graph.js';
 
 const view = document.getElementById('view');
 let cleanup = null;
@@ -30,6 +34,11 @@ const TAB_OF = {
   search: 'search',
   settings: 'settings',
   backup: 'settings',
+  review: 'library',
+  stats: 'library',
+  projects: 'projects',
+  project: 'projects',
+  graph: 'topics',
 };
 
 function render() {
@@ -59,6 +68,21 @@ function render() {
     case 'topic':
       result = topics.render(view, args[0], args[1]);
       break;
+    case 'review':
+      result = review.render(view);
+      break;
+    case 'projects':
+      result = projects.renderList(view);
+      break;
+    case 'project':
+      result = projects.renderProject(view, args[0]);
+      break;
+    case 'stats':
+      result = stats.render(view, args[0]);
+      break;
+    case 'graph':
+      result = graph.render(view, args[0]);
+      break;
     case 'settings':
     case 'backup':
       result = settings.render(view);
@@ -73,10 +97,12 @@ function render() {
   document.body.dataset.route = name || 'library';
 }
 
-// ویرایشگر خودش وضعیتش را مدیریت می‌کند و نباید با هر ذخیره دوباره ساخته شود
+// The editor manages its own state and must not be rebuilt on every save
 function rerender() {
   if (currentRoute && (currentRoute.name === 'new' || currentRoute.name === 'card')) return;
   if (document.querySelector('dialog[open]')) return;
+  // While the user is typing in a text box (e.g. project notes), don't swap the page out from under them
+  if (document.activeElement?.closest('[data-no-rerender]')) return;
   const y = scrollY;
   render();
   scrollTo(0, y);

@@ -1,5 +1,5 @@
-// حالت شب: خودکار (مطابق دستگاه)، روشن یا تیره
-// (index.html پیش از بارگذاری CSS همین منطق را اجرا می‌کند تا صفحه چشمک نزند)
+// Dark mode: automatic (follows the device), light or dark
+// (index.html runs the same logic before the CSS loads so the page doesn't flash)
 
 const KEY = 'fishdan-theme';
 const media = matchMedia('(prefers-color-scheme: dark)');

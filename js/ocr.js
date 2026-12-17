@@ -1,8 +1,8 @@
-// تشخیص متن فارسی از عکس، کاملاً روی خود دستگاه (Tesseract + داده‌ی زبان فارسی)
+// Persian text recognition from photos, entirely on the device (Tesseract + Persian language data)
 //
-// فایل‌های موتور در vendor/tesseract هستند و فقط بار اولی که این قابلیت استفاده شود
-// دانلود می‌شوند (حدود ۴ مگابایت). service worker آن‌ها را نگه می‌دارد تا بعد از آن
-// بدون اینترنت هم کار کند.
+// The engine files live in vendor/tesseract and are only downloaded the first time
+// the feature is used (about 4 MB). The service worker caches them so that afterwards
+// it works offline too.
 
 import { esc, loadImage, imageErrorMessage } from './util.js';
 import { icon, sheet, toast } from './ui.js';
@@ -19,8 +19,8 @@ async function getWorker() {
       workerPath: `${base()}worker.min.js`,
       corePath: `${base()}core`,
       langPath: `${base()}lang`,
-      workerBlobURL: false, // تا service worker بتواند فایل‌ها را نگه دارد
-      cacheMethod: 'none', // نگه‌داری با service worker انجام می‌شود
+      workerBlobURL: false, // So the service worker can cache the files
+      cacheMethod: 'none', // Caching is handled by the service worker
       gzip: true,
       logger: (m) => onLog?.(m),
     });
@@ -31,7 +31,7 @@ async function getWorker() {
   return workerPromise;
 }
 
-// برای «آماده‌سازی بدون اینترنت» در تنظیمات
+// For "prepare for offline use" in settings
 export async function prepareOffline(progress) {
   onLog = progress;
   try {
@@ -46,7 +46,7 @@ export async function isReadyOffline() {
   return !!(await caches.match(`${base()}lang/fas.traineddata.gz`));
 }
 
-// تمیز کردن خروجی: سطرهای یک بند به هم می‌چسبند، حروف عربی یکسان می‌شوند
+// Clean up the output: lines of one paragraph are joined, Arabic letters normalized
 export function cleanText(raw) {
   return raw
     .replace(/ي/g, 'ی')
@@ -57,12 +57,12 @@ export function cleanText(raw) {
       para
         .split('\n')
         .map((l) => l.trim())
-        // سطرهای بی‌معنی (بدون هیچ حرف یا عددی) حذف می‌شوند
+        // Meaningless lines (no letter or digit at all) are dropped
         .filter((l) => /[؀-ۿA-Za-z0-9]/.test(l))
         .join(' '),
     )
     .filter(Boolean)
-    // بندی که وسط جمله تمام شده، در واقع ادامه‌ی همان بند است
+    // A paragraph that ends mid-sentence is really a continuation of the same paragraph
     .reduce((out, p) => {
       if (out.length && !/[.!؟?:»"…]$/.test(out[out.length - 1])) out[out.length - 1] += ` ${p}`;
       else out.push(p);
@@ -76,11 +76,11 @@ export function cleanText(raw) {
 }
 
 /**
- * بخشی از عکس را برای خواندن آماده می‌کند: بزرگ‌نمایی تا پهنای target و
- * (در حالت gray) خاکستری کردن تا رنگ کاغذ و سایه کمتر گیج‌کننده باشد.
+ * Prepares a region of the image for recognition: upscales to the target width and
+ * (in gray mode) converts to grayscale so paper color and shadows are less confusing.
  */
 function prepCrop(src, r, target, gray = true) {
-  const up = Math.max(1, Math.min(3, target / r.w)); // فقط بزرگ‌نمایی، هرگز کوچک‌کردن
+  const up = Math.max(1, Math.min(3, target / r.w)); // Only upscale, never downscale
   const c = document.createElement('canvas');
   c.width = Math.round(r.w * up);
   c.height = Math.round(r.h * up);
@@ -99,15 +99,15 @@ function prepCrop(src, r, target, gray = true) {
 }
 
 /**
- * چند ردیف متن در تصویر هست؟ (نیم‌رخ افقی جوهر در نوارهای باریک عمودی)
- * Tesseract گاهی یک سطر کامل را جا می‌اندازد؛ با این شمارش آن را تشخیص می‌دهیم.
- * نوارهای باریک تا کجی عکس سطرها را به هم نچسباند؛ بیشینه‌ی نوارها تا لبه‌ی تیره‌ی
- * کادر یا سطر کوتاهِ پایان بند شمارش را خراب نکند.
+ * How many text lines are in the image? (horizontal ink profile in narrow vertical strips)
+ * Tesseract sometimes skips a whole line; this count lets us detect that.
+ * Narrow strips keep a skewed photo from merging lines; taking the max over strips keeps
+ * a dark frame edge or the short last line of a paragraph from spoiling the count.
  */
 function countRows(c) {
   const w = c.width, h = c.height;
   const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
-  // آستانه‌ی اوتسو برای جدا کردن جوهر از کاغذ
+  // Otsu threshold to separate ink from paper
   const hist = new Uint32Array(256);
   for (let i = 0; i < d.length; i += 4) hist[d[i]]++;
   const n = w * h;
@@ -154,17 +154,17 @@ function countRows(c) {
 const textLines = (t) => t.split('\n').filter((l) => /[؀-ۿ]/.test(l)).length;
 const letterCount = (t) => (t.match(/[؀-ۿ]/g) || []).length;
 
-// اگر سطری جا افتاد، با این تنظیم‌ها دوباره خوانده می‌شود (به ترتیب)
+// If a line was skipped, recognition is retried with these settings (in order)
 const RETRIES = [
   { target: 2000, gray: true, psm: '4' },
   { target: 1600, gray: false, psm: '6' },
   { target: 2400, gray: true, psm: '6' },
 ];
 
-/** خواندن یک بخش از عکس؛ با کادر، سطرهای جاافتاده را با چند تلاش دیگر جبران می‌کند */
+/** Reads one region of the image; with a crop box, retries a few times to recover skipped lines */
 async function recognizeRegion(worker, src, r, boxed, onRetry) {
   const first = prepCrop(src, r, 1600);
-  // با کادر: یک ستون متن (PSM 4)؛ بدون کادر: تحلیل خودکار صفحه (PSM 3)
+  // With a crop box: a single column of text (PSM 4); without: automatic page analysis (PSM 3)
   await worker.setParameters({ tessedit_pageseg_mode: boxed ? '4' : '3' });
   let text = (await worker.recognize(first)).data.text || '';
   if (!boxed) return text;
@@ -179,17 +179,17 @@ async function recognizeRegion(worker, src, r, boxed, onRetry) {
   return text;
 }
 
-// ---------- پنجره‌ی برش و خواندن ----------
+// ---------- Crop and read dialog ----------
 
 /**
- * source: File یا Blob تصویر
- * onDone(text, { attach }) — attach فقط وقتی معنا دارد که canAttach باشد
+ * source: image File or Blob
+ * onDone(text, { attach }): attach is only meaningful when canAttach is set
  */
 export function openOcr(source, { onDone, canAttach = false }) {
-  let img = null; // ImageBitmap اصلی
-  let rot = 0; // ۰، ۹۰، ۱۸۰، ۲۷۰
-  let work = null; // canvas با جهت درست
-  let sel = null; // {x,y,w,h} به پیکسل‌های work
+  let img = null; // Original ImageBitmap
+  let rot = 0; // 0, 90, 180, 270
+  let work = null; // Canvas in the correct orientation
+  let sel = null; // {x,y,w,h} in work-canvas pixels
   let busy = false;
 
   sheet(
@@ -234,15 +234,15 @@ export function openOcr(source, { onDone, canAttach = false }) {
         img?.close?.();
       });
 
-      // پیش از بارگذاری عکس، تا «انصراف» در همان چند ثانیه‌ی اول هم کار کند
+      // Before the image loads, so "cancel" also works during the first few seconds
       $('[data-close]').onclick = () => d.close();
 
-      // ---- بارگذاری و چرخاندن عکس ----
+      // ---- Loading and rotating the image ----
       const MAX = 2600;
       progress.hidden = false;
       status.textContent = 'در حال باز کردن عکس…';
       try {
-        img = await loadImage(source, MAX); // canvas، حداکثر MAX پیکسل
+        img = await loadImage(source, MAX); // Canvas, at most MAX pixels
       } catch (err) {
         console.warn(err);
         toast(imageErrorMessage(err), { ms: 8000 });
@@ -251,7 +251,7 @@ export function openOcr(source, { onDone, canAttach = false }) {
       } finally {
         progress.hidden = true;
       }
-      if (!d.open) return; // در این فاصله «انصراف» زده شد
+      if (!d.open) return; // "Cancel" was pressed in the meantime
       const paint = () => {
         const s = Math.min(1, MAX / Math.max(img.width, img.height));
         const w = Math.round(img.width * s);
@@ -289,7 +289,7 @@ export function openOcr(source, { onDone, canAttach = false }) {
       };
       $('[data-clear]').onclick = () => setSel(null);
 
-      // ---- کشیدن کادر ----
+      // ---- Dragging the crop box ----
       let start = null;
       const point = (e) => {
         const r = view.getBoundingClientRect();
@@ -313,7 +313,7 @@ export function openOcr(source, { onDone, canAttach = false }) {
       stage.addEventListener('pointerup', end);
       stage.addEventListener('pointercancel', end);
 
-      // ---- خواندن ----
+      // ---- Reading ----
       const STATUS = {
         'loading tesseract core': 'آماده‌سازی موتور (فقط بار اول)…',
         'initializing tesseract': 'آماده‌سازی موتور…',
@@ -335,7 +335,7 @@ export function openOcr(source, { onDone, canAttach = false }) {
         };
         try {
           const worker = await getWorker();
-          // بخش انتخاب‌شده؛ بخش‌های کوچک بزرگ‌نمایی می‌شوند تا بهتر خوانده شوند
+          // The selected region; small regions are upscaled so they read better
           const r = sel || { x: 0, y: 0, w: work.width, h: work.height };
           const raw = await recognizeRegion(worker, work, r, !!sel, () => {
             onLog = null;

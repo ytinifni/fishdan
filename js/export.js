@@ -1,4 +1,4 @@
-// خروجی گرفتن از فیش‌ها: چاپ/PDF (فهرستی یا کارتی) و فایل Word
+// Exporting fiches: print/PDF (list or card layout) and Word files
 
 import * as store from './store.js';
 import { esc, toFa, faDate, fileDate, joinFa } from './util.js';
@@ -11,7 +11,7 @@ const FORMATS = {
   word: { icon: 'file', title: 'فایل Word', text: 'برای ویرایش یا ادامه‌ی نوشتن در Word یا Google Docs.' },
 };
 
-// مرتب‌سازی و گروه‌بندی بر اساس کتاب، سپس صفحه
+// Sort and group by book, then by page
 function groupByBook(cards) {
   const groups = new Map();
   for (const c of cards) {
@@ -34,9 +34,9 @@ const plainByline = (b) =>
     [b.publisher, b.place, toFa(b.year)].filter(Boolean).join('، '),
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('؛ ');
 
-const where = (c) => [c.page ? `ص ${toFa(c.page)}` : '', c.chapter].filter(Boolean).join(' · ');
+const where = (c) => [c.page ? `ص ${toFa(c.page)}` : '', c.chapter].filter(Boolean).join('، ');
 
 export function openExport({ title, cards }) {
   if (!cards.length) {
@@ -88,7 +88,7 @@ export function openExport({ title, cards }) {
   );
 }
 
-// ---------- چاپ ----------
+// ---------- Print ----------
 
 function cardBody(c, withImages) {
   const t = store.CARD_TYPES[c.type];
@@ -122,7 +122,7 @@ async function printCards(title, cards, format, withImages) {
   } else {
     html = `
       <div class="print-list">
-        <header class="p-header"><h1>${esc(title)}</h1><p>فیش‌دان · ${toFa(cards.length)} فیش · ${faDate(Date.now())}</p></header>
+        <header class="p-header"><h1>${esc(title)}</h1><p>فیش‌دان، ${toFa(cards.length)} فیش، ${faDate(Date.now())}</p></header>
         ${groups
           .map(
             (g) => `
@@ -157,14 +157,14 @@ async function exportWord(title, cards, withImages) {
   toast('در حال ساختن فایل Word…');
   const blocks = [
     { type: 'title', text: title },
-    { type: 'meta', text: `فیش‌دان · ${toFa(cards.length)} فیش · ${faDate(Date.now())}` },
+    { type: 'meta', text: `فیش‌دان، ${toFa(cards.length)} فیش، ${faDate(Date.now())}` },
   ];
   for (const g of groupByBook(cards)) {
     blocks.push({ type: 'h1', text: g.book.title });
     if (plainByline(g.book)) blocks.push({ type: 'meta', text: plainByline(g.book) });
     for (const c of g.cards) {
       const t = store.CARD_TYPES[c.type];
-      blocks.push({ type: 'label', text: [t.label, where(c)].filter(Boolean).join(' · '), color: TYPE_COLORS[c.type] });
+      blocks.push({ type: 'label', text: [t.label, where(c)].filter(Boolean).join('، '), color: TYPE_COLORS[c.type] });
       if (c.topic || c.subtopic) {
         blocks.push({ type: 'p', text: `موضوع: ${[c.topic, c.subtopic].filter(Boolean).join(' ‹ ')}`, size: 20, color: '#873B20' });
       }

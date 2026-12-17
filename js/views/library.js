@@ -3,6 +3,8 @@ import { esc, toFa, toEn, joinFa, resizeImage, imageErrorMessage } from '../util
 import { icon, topbar, cover, empty, sheet, toast, chipInput, suggestList } from '../ui.js';
 import { installable, promptInstall, backupDue } from '../pwa.js';
 import { isDark, toggleTheme } from '../theme.js';
+import { dueCards, ficheOfDay } from '../review.js';
+import { jalali } from './stats.js';
 
 let filter = 'all';
 
@@ -41,13 +43,13 @@ export function render(view) {
     return;
   }
 
-  const counts = { all: all.length };
+  const counts = { all: all.length, loaned: all.filter((b) => b.loan).length };
   for (const k of Object.keys(store.BOOK_STATUS)) counts[k] = all.filter((b) => b.status === k).length;
   if (filter !== 'all' && !counts[filter]) filter = 'all';
-  const list = filter === 'all' ? all : all.filter((b) => b.status === filter);
+  const list = filter === 'all' ? all : filter === 'loaned' ? all.filter((b) => b.loan) : all.filter((b) => b.status === filter);
   const totalCards = store.cards().length;
 
-  const chips = [['all', 'همه'], ...Object.entries(store.BOOK_STATUS)]
+  const chips = [['all', 'همه'], ...Object.entries(store.BOOK_STATUS), ['loaned', 'امانت‌داده']]
     .filter(([k]) => k === 'all' || counts[k])
     .map(
       ([k, label]) =>
@@ -58,11 +60,12 @@ export function render(view) {
   view.innerHTML = `
     ${topbar({
       title: 'فیش‌دان',
-      sub: `${toFa(all.length)} کتاب · ${toFa(totalCards)} فیش`,
-      actions: `<a class="icon-btn" href="#/search/books" aria-label="جستجوی کتاب" title="جستجوی کتاب">${icon('search')}</a>${themeButton()}`,
+      sub: `${toFa(all.length)} کتاب، ${toFa(totalCards)} فیش`,
+      actions: `<a class="icon-btn" href="#/stats" aria-label="آمار مطالعه" title="آمار و هدف مطالعه">${icon('chart')}</a><a class="icon-btn" href="#/search/books" aria-label="جستجوی کتاب" title="جستجوی کتاب">${icon('search')}</a>${themeButton()}`,
     })}
     <main class="page">
       ${banners()}
+      ${today()}
       <div class="chips" role="tablist">${chips}</div>
       <div class="shelf">
         ${list
@@ -70,6 +73,7 @@ export function render(view) {
             const n = store.cardsOf(b.id).length;
             return `
             <a class="book-tile" href="#/book/${b.id}">
+              ${b.loan ? `<span class="loan-badge" title="نزد ${esc(b.loan.to)}">${icon('loan')}</span>` : ''}
               ${cover(b)}
               <div class="book-tile-info">
                 <b>${esc(b.title)}</b>
@@ -94,6 +98,42 @@ export function render(view) {
   bindThemeButton(view, again);
 }
 
+// "Today": fiche of the day, review and yearly goal
+function today() {
+  const cards = store.cards();
+  if (!cards.length) return '';
+  const f = ficheOfDay();
+  const { cards: due, total, doneToday } = dueCards();
+  const y = jalali(Date.now()).y;
+  const goal = store.pref(`goal:${y}`, 0);
+  const done = store.books().filter((b) => b.status === 'done' && b.finishedAt && jalali(b.finishedAt).y === y).length;
+  const fb = f && store.book(f.bookId);
+  return `
+    <section class="today">
+      ${
+        f
+          ? `<a class="today-fiche t-${f.type}" href="#/card/${f.id}">
+              <small>${icon('sparkle')}فیش روز</small>
+              <span class="today-text">${esc(f.text.length > 240 ? `${f.text.slice(0, 240)}…` : f.text)}</span>
+              <small class="today-src">${esc(fb.title)}${f.page ? `، ص ${toFa(f.page)}` : ''}</small>
+            </a>`
+          : ''
+      }
+      <div class="today-side">
+        <a class="today-tile ${due.length ? 'due' : ''}" href="#/review">
+          ${icon(due.length ? 'cards' : 'check')}
+          <span><b>${due.length ? `${toFa(due.length)} فیش برای مرور` : doneToday ? 'مرور امروز انجام شد' : 'مرور فیش‌ها'}</b>
+          <small>${due.length ? 'چند دقیقه، تا فراموش نشوند' : total ? `${toFa(total)} فیش دیگر هم منتظرند` : 'فردا دوباره سر بزنید'}</small></span>
+        </a>
+        <a class="today-tile" href="#/stats">
+          ${icon('target')}
+          <span><b>${goal ? `${toFa(done)} از ${toFa(goal)} کتاب` : `${toFa(done)} کتاب در ${toFa(y)}`}</b>
+          ${goal ? `<i class="mini-track"><i style="--w:${Math.min(100, (done / goal) * 100)}%"></i></i>` : '<small>هدف سالانه بگذارید</small>'}</span>
+        </a>
+      </div>
+    </section>`;
+}
+
 function banners() {
   let html = '';
   if (backupDue()) {
@@ -113,7 +153,7 @@ function banners() {
   return html;
 }
 
-// ---------- فرم افزودن / ویرایش کتاب ----------
+// ---------- Add / edit book form ----------
 
 export function bookForm(existing = null) {
   const b = existing || { status: 'reading', authors: [], translators: [] };

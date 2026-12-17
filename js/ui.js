@@ -1,9 +1,10 @@
-// قطعه‌های مشترک رابط کاربری: آیکون‌ها، فیش، جلد کتاب، ورودی برچسبی، تصویرها، پیغام‌ها و پنجره‌ها
+// Shared UI pieces: icons, fiche, book cover, chip input, images, toasts and dialogs
 
 import { esc, toFa, faShortDate, coverColor, highlight, norm, joinFa } from './util.js';
 import * as store from './store.js';
 
 const PATHS = {
+  arrange: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   books: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
   search: '<circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/>',
   tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/>',
@@ -41,12 +42,23 @@ const PATHS = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
   folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  star: '<path d="M11.5 2.3a.6.6 0 0 1 1 0l2.6 5.3 5.8.9a.6.6 0 0 1 .3 1l-4.2 4.1 1 5.8a.6.6 0 0 1-.9.6L12 17.3 6.8 20a.6.6 0 0 1-.9-.6l1-5.8L2.8 9.5a.6.6 0 0 1 .3-1l5.8-.9z"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V8"/><path d="M18 17v-7"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  loan: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  copy: '<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  graph: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="18" cy="15" r="1.8"/><path d="m7.3 7 3.4 8.8"/><path d="M7.5 5.8 16.5 5.2"/><path d="m14.3 17.2 2.1-1.2"/><path d="M18.8 7.5 18.2 13"/>',
+  cite: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6"/><path d="M9 11h4"/>',
 };
 
 export const icon = (name, cls = '') =>
   `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] || ''}</svg>`;
 
-// ---------- سربرگ صفحه ----------
+// ---------- Page header ----------
 
 export function topbar({ title, sub = '', back = null, actions = '' }) {
   return `
@@ -60,7 +72,7 @@ export function topbar({ title, sub = '', back = null, actions = '' }) {
     </header>`;
 }
 
-// ---------- کتاب ----------
+// ---------- Book ----------
 
 export function cover(b, size = '') {
   if (b.cover) {
@@ -77,7 +89,7 @@ export function cover(b, size = '') {
 
 const personLink = (kind, name) => `<a class="person" href="#/search/${kind}/${encodeURIComponent(name)}">${esc(name)}</a>`;
 
-// «نوشته‌ی الف و ب · ترجمه‌ی ج · نشر د، تهران، ۱۴۰۲»
+// Byline, e.g. «نوشته‌ی الف و ب؛ ترجمه‌ی ج؛ نشر د، تهران، ۱۴۰۲»
 export function byline(b, { links = true } = {}) {
   const fmt = (kind, list) => joinFa(list.map((n) => (links ? personLink(kind, n) : esc(n))));
   const pub = [
@@ -91,10 +103,10 @@ export function byline(b, { links = true } = {}) {
     pub.length && `${b.publisher && !/^(نشر|انتشارات|نشریه)/.test(b.publisher.trim()) ? 'نشر ' : ''}${pub.join('، ')}`,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('؛ ');
 }
 
-// ---------- فیش ----------
+// ---------- Fiche ----------
 
 export function topicLabel(c) {
   if (!c.topic && !c.subtopic) return '';
@@ -113,13 +125,14 @@ export function fiche(c, { showBook = false, query = '' } = {}) {
   const t = store.CARD_TYPES[c.type] || store.CARD_TYPES.quote;
   const b = showBook ? store.book(c.bookId) : null;
   const text = query ? highlight(c.text, query) : esc(c.text);
-  const where = [c.page ? `ص ${toFa(c.page)}` : '', c.chapter ? esc(c.chapter) : ''].filter(Boolean).join(' · ');
+  const where = [c.page ? `ص ${toFa(c.page)}` : '', c.chapter ? esc(c.chapter) : ''].filter(Boolean).join('، ');
   const imgs = c.images.slice(0, 3);
   const nLinks = store.related(c).length;
   return `
     <a class="fiche t-${c.type}" href="#/card/${c.id}">
       <div class="fiche-head">
         <span class="fiche-type">${icon(t.icon)}${t.label}</span>
+        ${c.starred ? `<span class="star-mark" title="ستاره‌دار">${icon('star')}</span>` : ''}
         ${where ? `<span class="fiche-where">${where}</span>` : ''}
       </div>
       ${c.topic || c.subtopic ? `<div class="fiche-topic">${topicLabel(c)}</div>` : ''}
@@ -136,7 +149,7 @@ export function fiche(c, { showBook = false, query = '' } = {}) {
         <span class="fiche-tags">${c.keywords.map((k) => `<span class="tag">${esc(k)}</span>`).join('')}</span>
         <span class="fiche-date">
           ${nLinks ? `<span class="fiche-links" title="فیش‌های مرتبط">${icon('link')}${toFa(nLinks)}</span>` : ''}
-          ${b ? `${esc(b.title)} · ` : ''}${faShortDate(c.createdAt)}
+          ${b ? `${esc(b.title)}، ` : ''}${faShortDate(c.createdAt)}
         </span>
       </div>
     </a>`;
@@ -146,7 +159,7 @@ export function fichesGrid(list, opts) {
   return `<div class="fiches">${list.map((c) => fiche(c, opts)).join('')}</div>`;
 }
 
-// فیش کوچک یک‌خطی (برای فهرست پیوندها)
+// Small one-line fiche (for link lists)
 export function ficheRow(c, extra = '') {
   const b = store.book(c.bookId);
   const t = store.CARD_TYPES[c.type];
@@ -155,7 +168,7 @@ export function ficheRow(c, extra = '') {
     <div class="fiche-row t-${c.type}">
       <a href="#/card/${c.id}">
         <span class="fiche-type">${icon(t.icon)}</span>
-        <span class="fiche-row-text"><b>${esc(snippet.slice(0, 120))}</b><small>${esc(b?.title || '')}${c.page ? ` · ص ${toFa(c.page)}` : ''}</small></span>
+        <span class="fiche-row-text"><b>${esc(snippet.slice(0, 120))}</b><small>${esc(b?.title || '')}${c.page ? `، ص ${toFa(c.page)}` : ''}</small></span>
       </a>
       ${extra}
     </div>`;
@@ -171,7 +184,7 @@ export function empty({ art = 'cards', title, text = '', action = '' }) {
     </div>`;
 }
 
-// ---------- ورودی چندتایی (نویسندگان، مترجمان، واژه‌های کلیدی) ----------
+// ---------- Multi-value input (authors, translators, keywords) ----------
 
 export function chipInput(root, { values = [], placeholder = '', suggest = () => [], onChange = () => {}, label = '' }) {
   const list = [...values];
@@ -205,11 +218,11 @@ export function chipInput(root, { values = [], placeholder = '', suggest = () =>
     const items = suggest()
       .filter((t) => !have.has(norm(t)) && (!q || norm(t).includes(q)))
       .slice(0, q ? 8 : 6);
-    // پیشنهاد فقط وقتی نشان داده می‌شود که کاربر در حال تایپ است یا روی فیلد است
+    // Suggestions only show while the user is typing or the field has focus
     const show = items.length && (q || root.contains(document.activeElement));
     sugEl.innerHTML = show ? items.map((t) => `<button type="button" class="tag">${esc(t)}</button>`).join('') : '';
     sugEl.querySelectorAll('button').forEach((btn, i) => {
-      btn.onmousedown = (e) => e.preventDefault(); // فوکوس از ورودی نپرد
+      btn.onmousedown = (e) => e.preventDefault(); // Keep focus in the input
       btn.onclick = () => add(items[i]);
     });
   };
@@ -248,7 +261,7 @@ export function chipInput(root, { values = [], placeholder = '', suggest = () =>
   };
 }
 
-// فهرست پیشنهاد ساده برای یک input (موضوع، ناشر، محل نشر)
+// Simple suggestion list for an input (topic, publisher, place of publication)
 export function suggestList(input, getItems) {
   const box = document.createElement('div');
   box.className = 'tag-suggest';
@@ -273,7 +286,7 @@ export function suggestList(input, getItems) {
   input.addEventListener('blur', () => setTimeout(() => (box.innerHTML = ''), 150));
 }
 
-// ---------- تصویرها ----------
+// ---------- Images ----------
 
 const urlCache = new Map();
 export async function imageURL(id) {
@@ -304,7 +317,7 @@ export async function lightbox(id) {
   d.showModal();
 }
 
-// ---------- پیغام کوتاه (toast) ----------
+// ---------- Toast ----------
 
 let toastTimer;
 export function toast(message, { action, onAction, ms = 3500 } = {}) {
@@ -321,7 +334,7 @@ export function toast(message, { action, onAction, ms = 3500 } = {}) {
   toastTimer = setTimeout(() => el.classList.remove('show'), action ? Math.max(ms, 6000) : ms);
 }
 
-// ---------- پنجره‌ها ----------
+// ---------- Dialogs ----------
 
 export function confirmBox({ title, text = '', ok = 'بله', cancel = 'انصراف', danger = false }) {
   return new Promise((resolve) => {
@@ -366,14 +379,16 @@ export function promptBox({ title, value = '', ok = 'ذخیره', label = '' }) 
           result = form.v.value.trim() || null;
           dlg.close();
         };
-        setTimeout(() => form.v.select(), 50);
+        // Select the preset value only if the user has not started typing yet,
+        // otherwise the first keystrokes would be selected and overwritten.
+        setTimeout(() => (form.v.value === value ? form.v.select() : form.v.focus()), 50);
       },
     );
     d.addEventListener('close', () => resolve(result));
   });
 }
 
-// پنجره‌ی دلخواه؛ تابع setup روی پنجره اجرا می‌شود
+// Generic dialog; the setup function runs on the dialog element
 export function sheet(html, setup) {
   const d = document.createElement('dialog');
   d.className = 'sheet';

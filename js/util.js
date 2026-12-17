@@ -1,4 +1,4 @@
-// ابزارهای کوچک مشترک
+// Small shared helpers
 
 export const uid = () =>
   (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -6,7 +6,7 @@ export const uid = () =>
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 export const toFa = (v) => String(v ?? '').replace(/\d/g, (d) => FA_DIGITS[d]);
 
-// ارقام فارسی/عربی را به لاتین برمی‌گرداند (برای ذخیره‌ی شماره صفحه)
+// Converts Persian/Arabic digits to Latin (for storing page numbers)
 export const toEn = (v) =>
   String(v ?? '')
     .replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x06f0)
@@ -20,7 +20,7 @@ const shortFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { month: 'long', 
 export const faDate = (ts) => (ts ? dateFmt.format(new Date(ts)) : '');
 export const faShortDate = (ts) => (ts ? shortFmt.format(new Date(ts)) : '');
 
-// تاریخ شمسی با ارقام لاتین برای نام فایل: 1405-09-25
+// Solar Hijri date with Latin digits for file names: 1405-09-25
 export const fileDate = (ts = Date.now()) => {
   const parts = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(new Date(ts));
@@ -28,7 +28,7 @@ export const fileDate = (ts = Date.now()) => {
   return `${get('year')}-${get('month')}-${get('day')}`;
 };
 
-// یکسان‌سازی متن برای جستجو: ي/ك عربی، اعراب، نیم‌فاصله، کشیده
+// Normalize text for search: Arabic ي/ك, diacritics, ZWNJ, kashida
 export const norm = (s) =>
   toEn(s)
     .toLowerCase()
@@ -42,13 +42,13 @@ export const norm = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-// برجسته کردن کلمه‌ی جستجو در متن (روی متن escape‌شده)
+// Highlight the search terms in the text (on already escaped text)
 export function highlight(text, query) {
   const safe = esc(text);
   const q = norm(query);
   if (!q) return safe;
-  // نگاشت کاراکتر به کاراکتر بین متن نرمال و اصلی ساده نیست؛
-  // برای سادگی روی هر کلمه‌ی جستجو یک regex منعطف می‌سازیم.
+  // Mapping characters between the normalized and the original text is not trivial;
+  // for simplicity we build a lenient regex for each search word.
   const words = q.split(' ').filter((w) => w.length > 1);
   if (!words.length) return safe;
   const flex = (w) =>
@@ -85,7 +85,7 @@ export const debounce = (fn, ms) => {
   return d;
 };
 
-// رنگ پایدار برای جلد کتاب‌های بی‌عکس
+// Stable color for books without a cover photo
 const COVER_COLORS = ['#7a3b2e', '#2f4f6f', '#3d5a40', '#6b4c7a', '#8a6a2f', '#2e5e5e', '#5a3d2b', '#4a4e69', '#7d4e57', '#355c4b'];
 export const coverColor = (key) => {
   let h = 0;
@@ -93,7 +93,7 @@ export const coverColor = (key) => {
   return COVER_COLORS[h % COVER_COLORS.length];
 };
 
-// ---------- بارگذاری مطمئن عکس ----------
+// ---------- Robust image loading ----------
 
 export class ImageLoadError extends Error {
   constructor(code) {
@@ -102,13 +102,13 @@ export class ImageLoadError extends Error {
   }
 }
 
-// نوع واقعی فایل از روی چند بایت اول (پسوند و type روی گوشی قابل اعتماد نیست)
+// The real file type from the first few bytes (extension and type are unreliable on phones)
 async function sniffImage(file) {
   let head;
   try {
     head = new Uint8Array(await file.slice(0, 32).arrayBuffer());
   } catch {
-    throw new ImageLoadError('unreadable'); // مثلاً عکسی که فقط در فضای ابری است
+    throw new ImageLoadError('unreadable'); // e.g. a photo that only exists in cloud storage
   }
   if (!head.length) throw new ImageLoadError('empty');
   const brand = String.fromCharCode(...head.slice(4, 12));
@@ -116,9 +116,9 @@ async function sniffImage(file) {
 }
 
 /**
- * عکس را باز می‌کند و حداکثر در اندازه‌ی maxSide روی canvas (با زمینه‌ی سفید) می‌کشد.
- * اول با <img> (روی گوشی برای عکس‌های خیلی بزرگ کم‌مصرف‌تر است و چرخش EXIF را رعایت می‌کند)،
- * اگر نشد با createImageBitmap.
+ * Opens an image and draws it onto a canvas (on a white background), at most maxSide in size.
+ * First tries <img> (lighter on phones for very large photos, and honors EXIF rotation),
+ * then falls back to createImageBitmap.
  */
 export async function loadImage(file, maxSide = 2600) {
   const kind = await sniffImage(file);
@@ -130,13 +130,13 @@ export async function loadImage(file, maxSide = 2600) {
     await img.decode();
     if (img.naturalWidth) src = img;
   } catch {
-    /* می‌رویم سراغ راه دوم */
+    /* fall back to the second method */
   }
   if (!src) {
     try {
       src = await createImageBitmap(file);
     } catch {
-      /* هیچ‌کدام نتوانست */
+      /* neither method worked */
     }
   }
   if (!src) {
@@ -159,7 +159,7 @@ export async function loadImage(file, maxSide = 2600) {
   return canvas;
 }
 
-// پیام قابل‌فهم برای کاربر
+// A message the user can understand
 export function imageErrorMessage(err) {
   switch (err?.code) {
     case 'heic':
@@ -172,15 +172,15 @@ export function imageErrorMessage(err) {
   }
 }
 
-// کوچک کردن عکس پیش از ذخیره
+// Shrink an image before saving
 const drawResized = (file, maxSide) => loadImage(file, maxSide);
 
-// برای جلد کتاب: dataURL کوچک
+// For book covers: a small dataURL
 export async function resizeImage(file, maxSide = 480) {
   return (await drawResized(file, maxSide)).toDataURL('image/jpeg', 0.82);
 }
 
-// برای تصویر فیش (مثلاً عکس صفحه‌ی کتاب): Blob با کیفیت کافی برای خواندن متن
+// For fiche images (e.g. a photo of a book page): a Blob good enough to read the text
 export async function resizeToBlob(file, maxSide = 1800) {
   const canvas = await drawResized(file, maxSide);
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.86));
@@ -197,7 +197,7 @@ export const blobToDataURL = (blob) =>
 
 export const dataURLToBlob = async (url) => (await fetch(url)).blob();
 
-// فهرست نام‌ها به فارسی: «الف، ب و ج»
+// A list of names joined the Persian way, e.g. «الف، ب و ج»
 export const joinFa = (list) => {
   const a = list.filter(Boolean);
   return a.length <= 1 ? a.join('') : `${a.slice(0, -1).join('، ')} و ${a[a.length - 1]}`;

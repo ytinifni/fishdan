@@ -1,7 +1,8 @@
-// Service Worker: فایل‌های برنامه را نگه می‌دارد تا بدون اینترنت هم باز شود.
-// با هر تغییر در فایل‌های برنامه، VERSION را یک واحد بالا ببرید.
+// Service worker: caches the app files so it opens without internet.
+// Don't change VERSION by hand: it comes from package.json (scripts/sync-version.mjs).
+// Every new version changes the cache name, so installed apps pick up the new version.
 
-const VERSION = 'v8';
+const VERSION = '1.2.0';
 const CACHE = `fishdan-${VERSION}`;
 
 const FILES = [
@@ -26,12 +27,20 @@ const FILES = [
   './js/sharecard.js',
   './js/ocr.js',
   './js/keywords.js',
+  './js/summarize.js',
+  './js/cite.js',
+  './js/review.js',
+  './js/version.js',
   './js/views/library.js',
   './js/views/book.js',
   './js/views/editor.js',
   './js/views/search.js',
   './js/views/topics.js',
   './js/views/settings.js',
+  './js/views/review.js',
+  './js/views/projects.js',
+  './js/views/stats.js',
+  './js/views/graph.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -49,11 +58,11 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// فایل‌های موتور تشخیص متن بزرگ‌اند: فقط بار اول که لازم شوند دانلود و نگه داشته می‌شوند
-// (در کش جدا، تا با به‌روزرسانی برنامه دوباره دانلود نشوند)
+// The text recognition engine files are large: downloaded and cached only when first needed
+// (in a separate cache, so app updates don't download them again)
 const VENDOR_CACHE = 'fishdan-vendor-1';
 
-// اول از حافظه‌ی محلی؛ فقط اگر نبود از اینترنت
+// Cache first; network only if not cached
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;

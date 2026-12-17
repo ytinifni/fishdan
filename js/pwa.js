@@ -1,4 +1,4 @@
-// نصب برنامه، کارکرد آفلاین و یادآوری پشتیبان
+// App install, offline support and backup reminders
 
 import * as store from './store.js';
 import { toast } from './ui.js';
@@ -47,7 +47,7 @@ export async function promptInstall() {
 
 const WEEK = 7 * 24 * 3600 * 1000;
 
-// اگر از آخرین پشتیبان تغییری داشته‌ایم و بیش از یک هفته گذشته
+// If there are changes since the last backup and more than a week has passed
 export function backupDue() {
   const last = store.meta('lastBackup') || 0;
   const change = store.meta('lastChange') || 0;

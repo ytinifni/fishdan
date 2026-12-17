@@ -1,19 +1,24 @@
-// ذخیره‌سازی محلی (IndexedDB) + وضعیت برنامه در حافظه
+// Local storage (IndexedDB) + in-memory app state
 //
-// همه‌ی داده‌ها روی همین دستگاه می‌مانند. موارد حذف‌شده به شکل «سنگ‌قبر»
-// ({id, deleted: true, updatedAt}) نگه داشته می‌شوند تا هنگام یکی کردن فایل
-// پشتیبان دو دستگاه، حذف‌ها هم منتقل شوند.
+// All data stays on this device. Deleted items are kept as "tombstones"
+// ({id, deleted: true, updatedAt}) so that when backup files from two devices
+// are merged, deletions carry over too.
 //
-// مدل داده:
-//   book:  {id, title, authors[], translators[], publisher, place, year, status, cover, createdAt, updatedAt}
-//   card:  {id, bookId, type, text, page, chapter, topic, subtopic, keywords[],
-//           images[{id,w,h}], tables[{id, rows[][]}], links[cardId], createdAt, updatedAt}
-//   image: {id, blob, createdAt}   ← جدا نگه داشته می‌شود تا برنامه با عکس‌های زیاد کند نشود
+// Data model:
+//   book:    {id, title, authors[], translators[], publisher, place, year, status, cover,
+//             finishedAt, loan:{to, at}|null, createdAt, updatedAt}
+//   card:    {id, bookId, type, text, page, chapter, topic, subtopic, keywords[], starred,
+//             images[{id,w,h}], tables[{id, rows[][]}], links[cardId], createdAt, updatedAt}
+//   image:   {id, blob, createdAt}   ← kept separately so many photos don't slow the app down
+//   review:  {id: cardId, box, due, off, updatedAt}   ← review state, kept apart from the fiche so reviewing
+//            doesn't change the fiche's "last edited" time
+//   project: {id, title, sections[{id, title, items[{id, cardId} | {id, note}]}], createdAt, updatedAt}
+//   prefs:   {key, value, updatedAt} in meta under pref:… keys (e.g. the yearly goal), included in backups
 
 import { uid, norm, uniqSorted, blobToDataURL, dataURLToBlob } from './util.js';
 
 const DB_NAME = 'fishdan';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise;
 function openDb() {
@@ -21,7 +26,7 @@ function openDb() {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      for (const name of ['books', 'cards', 'images']) {
+      for (const name of ['books', 'cards', 'images', 'reviews', 'projects']) {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
       }
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
@@ -45,7 +50,7 @@ async function run(storeNames, mode, fn) {
 
 const getAll = (name) => run([name], 'readonly', (tx) => tx.objectStore(name).getAll());
 
-// ---------- ثابت‌ها ----------
+// ---------- Constants ----------
 
 export const CARD_TYPES = {
   quote: { label: 'نقل‌قول', icon: 'quote', hint: 'جمله‌ی نویسنده را عیناً بنویسید…' },
@@ -61,7 +66,7 @@ export const BOOK_STATUS = {
   want: 'می‌خواهم بخوانم',
 };
 
-// ---------- سازگاری با داده‌های نسخه‌ی قبل ----------
+// ---------- Compatibility with older data ----------
 
 const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
@@ -75,6 +80,9 @@ function normalizeBook(b) {
   out.publisher ??= '';
   out.place ??= '';
   out.year ??= '';
+  out.loan ??= null;
+  // "Read" books from older versions have no finish date
+  if (out.status === 'done' && !out.finishedAt) out.finishedAt = out.updatedAt || out.createdAt || 0;
   return out;
 }
 
@@ -82,7 +90,7 @@ function normalizeCard(c) {
   if (!c || c.deleted) return c;
   const out = { ...c };
   if (Array.isArray(c.tags)) {
-    // نسخه‌ی ۱: «موضوع‌ها» یک فهرست بود → اولی موضوع اصلی، بقیه واژه‌ی کلیدی
+    // Version 1: "topics" was a list → the first becomes the main topic, the rest keywords
     out.topic ??= c.tags[0] || '';
     out.keywords ??= c.tags.slice(1);
     delete out.tags;
@@ -94,25 +102,36 @@ function normalizeCard(c) {
   out.tables = arr(out.tables);
   out.links = arr(out.links);
   out.text ??= '';
+  out.starred = !!out.starred;
   return out;
 }
 
-// ---------- وضعیت ----------
+function normalizeProject(p) {
+  if (!p || p.deleted) return p;
+  const out = { ...p };
+  out.title ??= 'بی‌نام';
+  out.sections = arr(out.sections).map((sec) => ({ ...sec, title: sec.title ?? '', items: arr(sec.items) }));
+  return out;
+}
 
-const state = { books: new Map(), cards: new Map(), meta: {} };
+// ---------- State ----------
+
+const state = { books: new Map(), cards: new Map(), reviews: new Map(), projects: new Map(), meta: {} };
 
 const listeners = new Set();
 export const subscribe = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 const emit = () => listeners.forEach((fn) => fn());
 
 export async function load() {
-  const [books, cards, meta] = await Promise.all(['books', 'cards', 'meta'].map(getAll));
+  const [books, cards, meta, reviews, projects] = await Promise.all(['books', 'cards', 'meta', 'reviews', 'projects'].map(getAll));
   books.forEach((b) => state.books.set(b.id, normalizeBook(b)));
   cards.forEach((c) => state.cards.set(c.id, normalizeCard(c)));
+  reviews.forEach((r) => state.reviews.set(r.id, r));
+  projects.forEach((p) => state.projects.set(p.id, normalizeProject(p)));
   meta.forEach((m) => (state.meta[m.key] = m.value));
 }
 
-// ---------- خواندن ----------
+// ---------- Reading ----------
 
 export const books = () => [...state.books.values()].filter((b) => !b.deleted);
 export const book = (id) => {
@@ -127,15 +146,26 @@ export const card = (id) => {
 export const cardsOf = (bookId) => cards().filter((c) => c.bookId === bookId);
 export const meta = (key) => state.meta[key];
 
+export const review = (cardId) => state.reviews.get(cardId) || null;
+export const projects = () => [...state.projects.values()].filter((p) => !p.deleted).sort((a, b) => b.updatedAt - a.updatedAt);
+export const project = (id) => {
+  const p = state.projects.get(id);
+  return p && !p.deleted ? p : null;
+};
+
+// Preferences synced between devices (e.g. the yearly goal)
+export const pref = (key, fallback = null) => state.meta[`pref:${key}`]?.value ?? fallback;
+export const setPref = (key, value) => setMeta(`pref:${key}`, { value, updatedAt: Date.now() });
+
 export function lastActivity(b) {
   let t = b.updatedAt || 0;
   for (const c of cardsOf(b.id)) if (c.updatedAt > t) t = c.updatedAt;
   return t;
 }
 
-// فیش‌هایی که به این فیش پیوند داده‌اند
+// Fiches that link to this fiche
 export const backlinks = (id) => cards().filter((c) => c.links.includes(id) && c.id !== id);
-// پیوندهای دوطرفه، بدون تکرار
+// Two-way links, without duplicates
 export function related(c) {
   const out = new Map();
   for (const id of c.links) {
@@ -146,7 +176,7 @@ export function related(c) {
   return [...out.values()];
 }
 
-// موضوع‌ها به شکل درخت: موضوع اصلی ← موضوع‌های فرعی
+// Topics as a tree: main topic → subtopics
 export function topicTree() {
   const tree = new Map();
   for (const c of cards()) {
@@ -183,7 +213,7 @@ export function allKeywords() {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fa'));
 }
 
-// نویسندگان، مترجمان، ناشران و محل‌های نشر
+// Authors, translators, publishers and places of publication
 export const PEOPLE = {
   author: { label: 'نویسنده', plural: 'نویسندگان', of: (b) => b.authors },
   translator: { label: 'مترجم', plural: 'مترجمان', of: (b) => b.translators },
@@ -237,10 +267,10 @@ export function search(query, scope = 'all') {
   return out;
 }
 
-// ---------- نوشتن ----------
+// ---------- Writing ----------
 
 async function put(storeName, item) {
-  const map = storeName === 'books' ? state.books : state.cards;
+  const map = state[storeName];
   map.set(item.id, item);
   await run([storeName], 'readwrite', (tx) => tx.objectStore(storeName).put(item));
   await setMeta('lastChange', Date.now(), false);
@@ -257,6 +287,9 @@ export async function setMeta(key, value, notify = true) {
 export async function saveBook(data) {
   const now = Date.now();
   const prev = data.id ? state.books.get(data.id) : null;
+  // Date the book was finished, for yearly stats
+  if (data.status === 'done' && prev?.status !== 'done' && !data.finishedAt) data = { ...data, finishedAt: now };
+  if (data.status && data.status !== 'done' && prev?.status === 'done') data = { ...data, finishedAt: null };
   const b = normalizeBook({
     status: 'reading',
     ...(prev && !prev.deleted ? prev : {}),
@@ -287,7 +320,7 @@ export async function saveCard(data) {
 export async function deleteCard(id) {
   const prev = state.cards.get(id);
   await put('cards', { id, deleted: true, updatedAt: Date.now() });
-  return prev; // برای «بازگرداندن»
+  return prev; // For "undo"
 }
 
 export async function restoreCard(prev) {
@@ -309,7 +342,7 @@ export async function deleteBook(id) {
   emit();
 }
 
-// تغییر نام یک موضوع در همه‌ی فیش‌ها
+// Rename a topic across all fiches
 export async function renameTopic(oldName, newName, parent = null) {
   const key = norm(oldName);
   const changed = cards().filter((c) =>
@@ -324,7 +357,38 @@ export async function renameTopic(oldName, newName, parent = null) {
   return updated.length;
 }
 
-// ---------- تصویرها ----------
+// ---------- Review ----------
+
+export async function saveReview(r) {
+  const item = { ...r, updatedAt: Date.now() };
+  state.reviews.set(item.id, item);
+  await run(['reviews'], 'readwrite', (tx) => tx.objectStore('reviews').put(item));
+  await setMeta('lastChange', item.updatedAt, false);
+  emit();
+}
+
+// ---------- Writing projects ----------
+
+export async function saveProject(data) {
+  const now = Date.now();
+  const prev = data.id ? state.projects.get(data.id) : null;
+  const p = normalizeProject({
+    sections: [],
+    ...(prev && !prev.deleted ? prev : {}),
+    ...data,
+    id: data.id || uid(),
+    createdAt: prev?.createdAt || now,
+    updatedAt: now,
+  });
+  await put('projects', p);
+  return p;
+}
+
+export async function deleteProject(id) {
+  await put('projects', { id, deleted: true, updatedAt: Date.now() });
+}
+
+// ---------- Images ----------
 
 export async function putImage(blob) {
   const id = uid();
@@ -337,32 +401,38 @@ export async function getImage(id) {
   return rec?.blob || null;
 }
 
-// ---------- پشتیبان ----------
+// ---------- Backup ----------
 
 export async function exportData() {
-  // فقط تصویرهای فیش‌های موجود
+  // Only images of existing fiches
   const imageIds = new Set(cards().flatMap((c) => c.images.map((i) => i.id)));
   const images = [];
   for (const id of imageIds) {
     const blob = await getImage(id);
     if (blob) images.push({ id, data: await blobToDataURL(blob) });
   }
+  const prefs = Object.entries(state.meta)
+    .filter(([k]) => k.startsWith('pref:'))
+    .map(([k, v]) => ({ key: k.slice(5), ...v }));
   return {
     app: 'fishdan',
-    version: 2,
+    version: 3,
     exportedAt: Date.now(),
     books: [...state.books.values()],
     cards: [...state.cards.values()],
+    reviews: [...state.reviews.values()],
+    projects: [...state.projects.values()],
+    prefs,
     images,
   };
 }
 
-// یکی کردن داده‌ی فایل پشتیبان با داده‌ی فعلی: برای هر مورد، نسخه‌ی تازه‌تر می‌ماند.
+// Merge backup data into the current data: for each item, the newer version wins.
 export async function mergeData(data) {
   if (!data || data.app !== 'fishdan' || !Array.isArray(data.books) || !Array.isArray(data.cards)) {
     throw new Error('invalid');
   }
-  const report = { books: 0, cards: 0, updated: 0 };
+  const report = { books: 0, cards: 0, reviews: 0, projects: 0, updated: 0 };
   const pick = (map, items, key, normalize) => {
     const out = [];
     for (const raw of items) {
@@ -378,8 +448,14 @@ export async function mergeData(data) {
   };
   const newBooks = pick(state.books, data.books, 'books', normalizeBook);
   const newCards = pick(state.cards, data.cards, 'cards', normalizeCard);
+  // Older backup files don't have these sections
+  const newReviews = pick(state.reviews, Array.isArray(data.reviews) ? data.reviews : [], 'reviews', (r) => r);
+  const newProjects = pick(state.projects, Array.isArray(data.projects) ? data.projects : [], 'projects', normalizeProject);
+  const newPrefs = (Array.isArray(data.prefs) ? data.prefs : []).filter(
+    (p) => p && typeof p.key === 'string' && (p.updatedAt || 0) > (state.meta[`pref:${p.key}`]?.updatedAt || 0),
+  );
 
-  // تصویرها تغییرناپذیرند؛ فقط آن‌هایی که نداریم اضافه می‌شوند
+  // Images are immutable; only the ones we don't have are added
   const newImages = [];
   for (const img of Array.isArray(data.images) ? data.images : []) {
     if (!img?.id || typeof img.data !== 'string') continue;
@@ -387,22 +463,29 @@ export async function mergeData(data) {
     newImages.push({ id: img.id, blob: await dataURLToBlob(img.data), createdAt: Date.now() });
   }
 
-  report.updated = newBooks.length + newCards.length;
+  report.updated = newBooks.length + newCards.length + newReviews.length + newProjects.length + newPrefs.length;
   if (!report.updated && !newImages.length) return report;
 
   newBooks.forEach((b) => state.books.set(b.id, b));
   newCards.forEach((c) => state.cards.set(c.id, c));
-  await run(['books', 'cards', 'images'], 'readwrite', (tx) => {
+  newReviews.forEach((r) => state.reviews.set(r.id, r));
+  newProjects.forEach((p) => state.projects.set(p.id, p));
+  const prefRecs = newPrefs.map((p) => ({ key: `pref:${p.key}`, value: { value: p.value, updatedAt: p.updatedAt } }));
+  prefRecs.forEach((m) => (state.meta[m.key] = m.value));
+  await run(['books', 'cards', 'images', 'reviews', 'projects', 'meta'], 'readwrite', (tx) => {
     newBooks.forEach((b) => tx.objectStore('books').put(b));
     newCards.forEach((c) => tx.objectStore('cards').put(c));
     newImages.forEach((i) => tx.objectStore('images').put(i));
+    newReviews.forEach((r) => tx.objectStore('reviews').put(r));
+    newProjects.forEach((p) => tx.objectStore('projects').put(p));
+    prefRecs.forEach((m) => tx.objectStore('meta').put(m));
   });
   await setMeta('lastChange', Date.now(), false);
   emit();
   return report;
 }
 
-// از مرورگر می‌خواهیم داده‌ها را هرگز خودکار پاک نکند
+// Ask the browser never to evict our data automatically
 let persistAsked = false;
 export async function requestPersistence() {
   if (persistAsked || !navigator.storage?.persist) return;
@@ -410,6 +493,6 @@ export async function requestPersistence() {
   try {
     if (!(await navigator.storage.persisted())) await navigator.storage.persist();
   } catch {
-    /* مهم نیست */
+    /* not important */
   }
 }

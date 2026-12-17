@@ -1,4 +1,4 @@
-// موضوع‌ها: درخت موضوع اصلی ← فرعی، و همه‌ی فیش‌های یک موضوع از همه‌ی کتاب‌ها
+// Topics: the main topic → subtopic tree, and every fiche of a topic across all books
 
 import * as store from '../store.js';
 import { esc, toFa, norm } from '../util.js';
@@ -14,7 +14,7 @@ export function render(view, topic, sub) {
   const untopiced = store.cards().filter((c) => !c.topic).length;
 
   view.innerHTML = `
-    ${topbar({ title: 'موضوع‌ها', sub: tree.length ? `${toFa(tree.length)} موضوع اصلی` : '' })}
+    ${topbar({ title: 'موضوع‌ها', sub: tree.length ? `${toFa(tree.length)} موضوع اصلی` : '', actions: `<a class="icon-btn" href="#/graph" aria-label="نقشه‌ی پیوندها" title="نقشه‌ی پیوند فیش‌ها">${icon('graph')}</a>` })}
     <main class="page">
       ${
         tree.length

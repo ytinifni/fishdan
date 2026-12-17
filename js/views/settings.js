@@ -1,4 +1,4 @@
-// تنظیمات: حالت شب، خروجی، پشتیبان‌گیری، همگام‌سازی با فایل، نصب
+// Settings: dark mode, export, backup, file sync, install
 
 import * as store from '../store.js';
 import { toFa, faDate, fileDate } from '../util.js';
@@ -7,10 +7,11 @@ import { installable, isInstalled, promptInstall } from '../pwa.js';
 import { THEMES, getTheme, setTheme } from '../theme.js';
 import { openExport } from '../export.js';
 import { prepareOffline, isReadyOffline } from '../ocr.js';
+import { VERSION } from '../version.js';
 
 async function backupFile(ext) {
   const json = JSON.stringify(await store.exportData());
-  // برای «فرستادن» پسوند txt لازم است؛ اندروید فایل json را در اشتراک‌گذاری نمی‌پذیرد
+  // "Send" needs a .txt extension; Android won't accept .json files when sharing
   const type = ext === 'txt' ? 'text/plain' : 'application/json';
   return new File([json], `fishdan-${fileDate()}.${ext}`, { type });
 }
@@ -105,6 +106,7 @@ export function render(view) {
         }
         <p class="status" data-persist></p>
       </section>
+      <p class="app-version">فیش‌دان، نسخه‌ی ${toFa(VERSION)}</p>
     </main>`;
 
   const $ = (s) => view.querySelector(s);
@@ -147,6 +149,7 @@ export function render(view) {
         const parts = [];
         if (r.books) parts.push(`${toFa(r.books)} کتاب`);
         if (r.cards) parts.push(`${toFa(r.cards)} فیش`);
+        if (r.projects) parts.push(`${toFa(r.projects)} نوشته`);
         toast(parts.length ? `${parts.join(' و ')} تازه اضافه شد` : `${toFa(r.updated)} مورد به‌روز شد`, { ms: 5000 });
       }
     } catch {
