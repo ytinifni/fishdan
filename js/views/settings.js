@@ -3,7 +3,7 @@
 import * as store from '../store.js';
 import { esc, toFa, faDate, fileDate } from '../util.js';
 import { icon, topbar, toast } from '../ui.js';
-import { installable, isInstalled, promptInstall } from '../pwa.js';
+import { installable, isInstalled, promptInstall, isDesktop, isWindows, browserName, downloadShortcut } from '../pwa.js';
 import { THEMES, getTheme, setTheme, TEXT_SIZES, getTextSize, setTextSize } from '../theme.js';
 import { openExport } from '../export.js';
 import { prepareOffline, isReadyOffline } from '../ocr.js';
@@ -64,6 +64,75 @@ function diskPanel() {
       <button class="btn ghost" data-disk-off>${icon('close')}قطع اتصال</button>
     </div>
     <p class="hint">فایل را جابه‌جا یا پاک نکنید. قطع اتصال فقط ذخیره‌ی خودکار را خاموش می‌کند و چیزی پاک نمی‌شود.</p>`;
+}
+
+// Install on a phone or tablet
+function phoneInstall() {
+  return `<div class="panel-head">${icon('phone')}<h2>نصب برنامه</h2></div>
+    ${
+      isInstalled()
+        ? '<p class="status ok">فیش‌دان روی این دستگاه نصب شده است.</p>'
+        : installable()
+          ? `<p>فیش‌دان را نصب کنید تا آیکونش کنار بقیه‌ی برنامه‌ها بیاید و بدون اینترنت هم باز شود.</p>
+             <button class="btn primary" data-install>${icon('download')}نصب فیش‌دان</button>`
+          : `<ul class="howto">
+               <li><b>اندروید (Chrome):</b> منوی ⋮ بالای صفحه ← «نصب برنامه» یا «افزودن به صفحه‌ی اصلی».</li>
+               <li><b>آیفون (Safari):</b> دکمه‌ی اشتراک‌گذاری ← «Add to Home Screen».</li>
+             </ul>`
+    }`;
+}
+
+// How to make a desktop icon when the app is already installed, per browser
+const shortcutHelp = (browser) =>
+  browser === 'edge'
+    ? `در Edge نشانی <code dir="ltr">edge://apps</code> را باز کنید، روی فیش‌دان راست‌کلیک کنید و «ایجاد میان‌بر دسکتاپ» (Create desktop shortcut) را بزنید. «سنجاق به نوار وظیفه» هم همان‌جاست.`
+    : `در Chrome نشانی <code dir="ltr">chrome://apps</code> را باز کنید، روی فیش‌دان راست‌کلیک کنید، «ایجاد میان‌برها…» (Create shortcuts) را بزنید و «دسکتاپ» را تیک بزنید.`;
+
+// Install on a laptop or desktop computer: one click where the browser allows it,
+// otherwise per-browser steps, and a plain shortcut file as the last resort
+function desktopInstall() {
+  const browser = browserName();
+  const head = `<div class="panel-head">${icon('laptop')}<h2>فیش‌دان روی دسکتاپ</h2></div>`;
+  if (isInstalled()) {
+    return `${head}
+      <p class="status ok">فیش‌دان روی این کامپیوتر نصب شده و در پنجره‌ی خودش باز است.</p>
+      <details class="install-more">
+        <summary>آیکونش روی دسکتاپ نیست؟</summary>
+        <p>${shortcutHelp(browser)}</p>
+      </details>`;
+  }
+  const shortcut = isWindows()
+    ? `<details class="install-more" ${browser === 'firefox' || browser === 'other' ? 'open' : ''}>
+        <summary>میان‌بر ساده، برای هر مرورگری</summary>
+        <p>یک فایل میان‌بر دانلود می‌شود؛ آن را از پوشه‌ی دانلودها روی دسکتاپ بکشید. با دو بار کلیک، فیش‌دان در مرورگر همیشگی‌تان باز می‌شود (نه در پنجره‌ی جدا).</p>
+        <button class="btn" data-shortcut>${icon('download')}دانلود میان‌بر دسکتاپ</button>
+      </details>`
+    : '';
+  if (installable()) {
+    return `${head}
+      <p>فیش‌دان را روی کامپیوتر نصب کنید تا <b>آیکونش روی دسکتاپ و منوی Start</b> بیاید و مثل یک برنامه‌ی معمولی در پنجره‌ی جدا، بدون نوار مرورگر، باز شود. بدون اینترنت هم کار می‌کند و فیش‌هایتان همان فیش‌های همین مرورگر است.</p>
+      <button class="btn primary" data-install>${icon('laptop')}افزودن به دسکتاپ</button>
+      <p class="hint">${browser === 'edge' ? 'بعد از نصب، Edge پنجره‌ای نشان می‌دهد؛ «ایجاد میان‌بر دسکتاپ» را تیک بزنید.' : 'Chrome بعد از نصب خودش آیکون را روی دسکتاپ می‌گذارد.'}</p>
+      ${shortcut}`;
+  }
+  const steps =
+    browser === 'edge'
+      ? `<ol class="howto">
+          <li>منوی <b>⋯</b> بالای Edge را باز کنید.</li>
+          <li><b>«برنامه‌ها»</b> (Apps) ← <b>«نصب این سایت به‌عنوان برنامه»</b> (Install this site as an app).</li>
+          <li>در پنجره‌ی بعد از نصب، <b>«ایجاد میان‌بر دسکتاپ»</b> را تیک بزنید.</li>
+        </ol>`
+      : browser === 'chrome'
+        ? `<ol class="howto">
+            <li>آیکون نصب ${icon('download', 'inline')} را در انتهای نوار نشانی بزنید؛ یا منوی <b>⋮</b> ← <b>«ارسال، ذخیره و هم‌رسانی»</b> (Cast, save, and share) ← <b>«نصب…»</b> (Install).</li>
+            <li>Chrome آیکون را خودش روی دسکتاپ می‌گذارد.</li>
+          </ol>`
+        : `<p class="status">این مرورگر نصب برنامه‌های وب را پشتیبانی نمی‌کند. فیش‌دان را در <b>Edge</b> (که روی ویندوز هست) یا <b>Chrome</b> باز کنید تا بتوانید نصبش کنید.</p>`;
+  return `${head}
+    <p>فیش‌دان را روی کامپیوتر نصب کنید تا آیکونش روی دسکتاپ بیاید و در پنجره‌ی جدا باز شود.</p>
+    ${steps}
+    ${browser === 'edge' || browser === 'chrome' ? `<p class="hint">اگر قبلاً نصبش کرده‌اید، از آیکون دسکتاپ یا منوی Start بازش کنید. آیکون نیست؟ ${shortcutHelp(browser)}</p>` : ''}
+    ${shortcut}`;
 }
 
 export function render(view) {
@@ -151,19 +220,8 @@ export function render(view) {
         <button class="btn" data-ocr-prepare hidden>${icon('download')}آماده‌سازی برای استفاده بدون اینترنت</button>
       </section>
 
-      <section class="panel">
-        <div class="panel-head">${icon('download')}<h2>نصب برنامه</h2></div>
-        ${
-          isInstalled()
-            ? '<p class="status ok">فیش‌دان روی این دستگاه نصب شده است.</p>'
-            : installable()
-              ? `<p>فیش‌دان را نصب کنید تا آیکونش کنار بقیه‌ی برنامه‌ها بیاید و بدون اینترنت هم باز شود.</p>
-                 <button class="btn primary" data-install>${icon('download')}نصب فیش‌دان</button>`
-              : `<ul class="howto">
-                   <li><b>گوشی اندروید (Chrome):</b> منوی ⋮ بالای صفحه ← «نصب برنامه» یا «افزودن به صفحه‌ی اصلی».</li>
-                   <li><b>ویندوز (Edge یا Chrome):</b> آیکون نصب در انتهای نوار آدرس، یا منو ← «نصب فیش‌دان».</li>
-                 </ul>`
-        }
+      <section class="panel install-panel" id="install">
+        ${isDesktop() ? desktopInstall() : phoneInstall()}
         <p class="status" data-persist></p>
       </section>
       <p class="app-version">فیش‌دان، نسخه‌ی ${toFa(VERSION)}</p>
@@ -251,6 +309,10 @@ export function render(view) {
     toast('ذخیره‌ی خودکار روی دیسک خاموش شد؛ فایل سر جایش ماند');
   }));
   $('[data-install]')?.addEventListener('click', promptInstall);
+  $('[data-shortcut]')?.addEventListener('click', () => {
+    downloadShortcut();
+    toast('فایل «فیش‌دان.url» دانلود شد؛ آن را روی دسکتاپ بکشید', { ms: 6000 });
+  });
 
   const ocrStatus = async () => {
     const ready = await isReadyOffline();

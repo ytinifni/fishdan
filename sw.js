@@ -12,6 +12,7 @@ const FILES = [
   './css/app.css',
   './fonts/Vazirmatn.woff2',
   './icons/icon.svg',
+  './icons/favicon.ico',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

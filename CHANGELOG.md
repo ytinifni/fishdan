@@ -16,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text size setting (Settings → «ظاهر» → «اندازه‌ی متن»: small, normal, large,
   extra large), kept per device and applied before the page renders; printing
   keeps the normal size.
+- Desktop install on laptops: a «فیش‌دان روی دسکتاپ» section in Settings with a
+  one-click «افزودن به دسکتاپ» button, per-browser steps for Edge and Chrome
+  (including how to add a missing desktop icon), and a downloadable Windows
+  shortcut file for browsers that cannot install web apps, such as Firefox. The
+  library banner speaks of the desktop on computers.
+- Install dialog screenshots and `launch_handler` (focus the open window instead
+  of opening a second one) in the web app manifest.
+
+### Fixed
+- Missing `favicon.ico` (now generated from the app icon).
 
 ## [1.4.0] - 2026-12-17
 
