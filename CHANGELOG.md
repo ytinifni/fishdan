@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Daily review with Leitner boxes (intervals of 1, 2, 4, 8, 16, 35 and 90 days), a
+  configurable daily limit and a "fiche of the day" on the library page.
+- Writing projects («نوشته‌ها»): gather fiches from many books under sections, add
+  your own notes, reorder in an arrange mode, and export a Word draft or print it
+  with in-text citations and a bibliography.
+- Citations and bibliography for books: a Persian style for Persian books and APA 7
+  for Latin-script books, copyable from the book page.
+- Similar fiches, found on the device with TF-IDF cosine similarity, shown in the
+  editor and optionally on the link map.
+- Reading statistics: yearly goal, fiches per month, a writing-days heatmap with
+  streaks, and breakdowns by type, book, topic and author, each with a table view.
+- Extractive summary of a book's fiches, saved as a new summary fiche.
+- Starred fiches, and lending books out (who has it and since when).
+- Link map: an interactive graph of linked fiches with zoom, pan and focus.
+- Version tooling: `npm version` keeps `js/version.js` and the service-worker cache
+  name in step, and `npm run check` verifies the version and the precache list.
+
+### Changed
+- Backups use format version 3 and include review state, projects and preferences;
+  older backups still import.
+- Code comments and docstrings are in English; the interface stays Persian.
+- Bylines use the Persian separator «؛» instead of a middle dot, which read as a
+  zero next to digits.
+
+### Fixed
+- The link map leaked a window resize listener each time its similar-fiches option
+  was toggled.
+- Similar fiches could fail after merging a backup that added an older fiche while
+  deleting another one.
+- Labels on the link map are no longer clipped at the edges.
+- Floating add buttons no longer cover the last item on a page.
+
+## [1.1.1] - 2026-12-16
+
+### Fixed
+- Photos that failed to open on some phones («این عکس خوانده نشد»).
+
+## [1.1.0] - 2026-12-16
+
+### Added
+- On-device Persian OCR (text from a photo of a page) with a crop frame and an
+  offline engine download.
+- Keyword suggestions from a fiche's text, based on keywords already in use and
+  rare words across all fiches.
+
+## [1.0.0] - 2026-12-16
+
+### Added
+- First public release: library, five kinds of fiche with pages, topics, keywords,
+  images, tables and links; search; print, PDF and Word export; share cards; dark
+  mode; single-file backup and merge between devices; offline PWA.
+
+[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.1.1...develop
+[1.1.1]: https://github.com/ytinifni/fishdan/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/ytinifni/fishdan/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/ytinifni/fishdan/releases/tag/v1.0.0
