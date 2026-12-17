@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-17
+
 ### Added
 - Edition number for each book («نوبت چاپ»), shown in the byline and exports and
   cited from the second edition on (Persian: «چاپ سوم.», APA: "(3rd ed.)").
@@ -101,7 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   images, tables and links; search; print, PDF and Word export; share cards; dark
   mode; single-file backup and merge between devices; offline PWA.
 
-[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.4.0...develop
+[Unreleased]: https://github.com/ytinifni/fishdan/compare/v1.5.0...develop
+[1.5.0]: https://github.com/ytinifni/fishdan/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/ytinifni/fishdan/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/ytinifni/fishdan/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ytinifni/fishdan/compare/v1.1.1...v1.2.0
