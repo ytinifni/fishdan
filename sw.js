@@ -1,7 +1,8 @@
 // Service Worker: فایل‌های برنامه را نگه می‌دارد تا بدون اینترنت هم باز شود.
-// با هر تغییر در فایل‌های برنامه، VERSION را یک واحد بالا ببرید.
+// VERSION را دستی عوض نکنید: از package.json می‌آید (scripts/sync-version.mjs).
+// با هر نسخه‌ی تازه، نام کش عوض می‌شود و برنامه‌های نصب‌شده نسخه‌ی تازه را می‌گیرند.
 
-const VERSION = 'v8';
+const VERSION = '1.1.1';
 const CACHE = `fishdan-${VERSION}`;
 
 const FILES = [
@@ -26,12 +27,20 @@ const FILES = [
   './js/sharecard.js',
   './js/ocr.js',
   './js/keywords.js',
+  './js/summarize.js',
+  './js/cite.js',
+  './js/review.js',
+  './js/version.js',
   './js/views/library.js',
   './js/views/book.js',
   './js/views/editor.js',
   './js/views/search.js',
   './js/views/topics.js',
   './js/views/settings.js',
+  './js/views/review.js',
+  './js/views/projects.js',
+  './js/views/stats.js',
+  './js/views/graph.js',
 ];
 
 self.addEventListener('install', (event) => {

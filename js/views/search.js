@@ -29,7 +29,7 @@ const st = { scope: 'all', q: '' };
 
 const bookRow = (b) => `
   <a class="book-row" href="#/book/${b.id}">${cover(b, 'sm')}
-    <span><b>${esc(b.title)}</b><small>${esc([joinFa(b.authors), b.publisher, toFa(b.year)].filter(Boolean).join(' · '))}</small></span>
+    <span><b>${esc(b.title)}</b><small>${esc([joinFa(b.authors), b.publisher, toFa(b.year)].filter(Boolean).join('، '))}</small></span>
   </a>`;
 
 export function render(view, scope, q) {
@@ -122,7 +122,7 @@ function peopleList(list, standalone) {
           (p) => `
         <section class="person-card">
           <h4>${icon(p.kind === 'publisher' ? 'folder' : 'user')}${esc(p.name)}
-            <small>${store.PEOPLE[p.kind].label} · ${toFa(p.books.length)} کتاب</small></h4>
+            <small>${store.PEOPLE[p.kind].label}، ${toFa(p.books.length)} کتاب</small></h4>
           <div class="book-rows">${p.books.map(bookRow).join('')}</div>
         </section>`,
         )
