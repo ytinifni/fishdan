@@ -24,7 +24,7 @@ export function render(view) {
 
   if (!all.length) {
     view.innerHTML = `
-      ${topbar({ title: 'فیش‌دان', sub: 'دفتر یادداشت کتاب‌های شما', actions: themeButton() })}
+      ${topbar({ title: 'فیش‌دان', sub: 'دفتر یادداشت کتاب‌های شما', actions: `<a class="icon-btn" href="#/help" aria-label="راهنما" title="راهنما">${icon('question')}</a>${themeButton()}` })}
       <main class="page">
         ${empty({
           art: 'welcome',
@@ -37,6 +37,7 @@ export function render(view) {
           <li><b>هنگام خواندن فیش بنویسید</b><span>نقل‌قول، خلاصه، برداشت خودتان یا پرسش — همراه شماره صفحه. عکس صفحه یا جدول هم می‌شود گذاشت.</span></li>
           <li><b>موضوع بدهید</b><span>موضوع اصلی و فرعی؛ بعداً همه‌ی فیش‌های یک موضوع را از همه‌ی کتاب‌ها یک‌جا می‌بینید.</span></li>
         </ol>
+        <p class="welcome-help"><a class="btn ghost" href="#/help">${icon('question')}راهنمای کامل فیش‌دان</a></p>
       </main>`;
     view.querySelector('[data-add-book]').onclick = () => bookForm();
     bindThemeButton(view, again);
@@ -61,7 +62,7 @@ export function render(view) {
     ${topbar({
       title: 'فیش‌دان',
       sub: `${toFa(all.length)} کتاب، ${toFa(totalCards)} فیش`,
-      actions: `<a class="icon-btn" href="#/stats" aria-label="آمار مطالعه" title="آمار و هدف مطالعه">${icon('chart')}</a><a class="icon-btn" href="#/search/books" aria-label="جستجوی کتاب" title="جستجوی کتاب">${icon('search')}</a>${themeButton()}`,
+      actions: `<a class="icon-btn" href="#/help" aria-label="راهنما" title="راهنما">${icon('question')}</a><a class="icon-btn" href="#/stats" aria-label="آمار مطالعه" title="آمار و هدف مطالعه">${icon('chart')}</a><a class="icon-btn" href="#/search/books" aria-label="جستجوی کتاب" title="جستجوی کتاب">${icon('search')}</a>${themeButton()}`,
     })}
     <main class="page">
       ${banners()}

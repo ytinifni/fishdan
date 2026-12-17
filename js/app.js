@@ -13,6 +13,7 @@ import * as review from './views/review.js';
 import * as projects from './views/projects.js';
 import * as stats from './views/stats.js';
 import * as graph from './views/graph.js';
+import * as help from './views/help.js';
 
 const view = document.getElementById('view');
 let cleanup = null;
@@ -39,6 +40,7 @@ const TAB_OF = {
   projects: 'projects',
   project: 'projects',
   graph: 'topics',
+  help: 'settings',
 };
 
 function render() {
@@ -82,6 +84,9 @@ function render() {
       break;
     case 'graph':
       result = graph.render(view, args[0]);
+      break;
+    case 'help':
+      result = help.render(view, args[0]);
       break;
     case 'settings':
     case 'backup':
