@@ -207,3 +207,24 @@ export const uniqSorted = (arr) =>
   [...new Map(arr.filter(Boolean).map((s) => [norm(s), s])).values()].sort((a, b) => a.localeCompare(b, 'fa'));
 
 export const plural = (n, word) => `${toFa(n)} ${word}`;
+
+// Positive whole number from user input (Persian or Latin digits), or '' if there is none
+export const posInt = (v) => {
+  const n = parseInt(toEn(v), 10);
+  return n > 0 ? n : '';
+};
+
+const FA_ORDINALS = ['', 'اول', 'دوم', 'سوم', 'چهارم', 'پنجم', 'ششم', 'هفتم', 'هشتم', 'نهم', 'دهم', 'یازدهم', 'دوازدهم', 'سیزدهم', 'چهاردهم', 'پانزدهم', 'شانزدهم', 'هفدهم', 'هجدهم', 'نوزدهم', 'بیستم'];
+
+// Edition label, e.g. «چاپ سوم»
+export const editionFa = (n) => (n ? `چاپ ${FA_ORDINALS[n] || `${toFa(n)}م`}` : '');
+
+// English ordinal for APA references, e.g. 3 → "3rd"
+export const ordinalEn = (n) => {
+  const t = n % 100;
+  return `${n}${t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+};
+
+// Reading progress of a book in percent, or null if pages or current page are unknown
+export const readPercent = (b) =>
+  b.pages && b.currentPage ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : null;

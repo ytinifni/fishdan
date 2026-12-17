@@ -2,14 +2,15 @@
 //
 // Persian books (the style common in Persian papers, based on APA):
 //   in-text:    (فرانکل، ۱۴۰۲: ۴۲)
-//   reference:  فرانکل، ویکتور (۱۴۰۲). انسان در جستجوی معنا. ترجمه‌ی نهضت صالحیان. تهران: درسا.
+//   reference:  فرانکل، ویکتور (۱۴۰۲). انسان در جستجوی معنا. ترجمه‌ی نهضت صالحیان. چاپ سوم. تهران: درسا.
 // Latin-script books (APA 7):
 //   in-text:    (Frankl, 2006, p. 42)
-//   reference:  Frankl, V. (2006). Man's search for meaning. Beacon Press.
+//   reference:  Frankl, V. (2006). Man's search for meaning (3rd ed.). Beacon Press.
 //
+// The edition is mentioned only from the second edition on, as both styles do.
 // Surname = last word of the name (multi-part names may need fixing by hand in Word).
 
-import { toFa, joinFa } from './util.js';
+import { toFa, joinFa, editionFa, ordinalEn } from './util.js';
 
 const isLatin = (s) => /[A-Za-z]/.test(s || '') && !/[؀-ۿ]/.test(s || '');
 
@@ -47,7 +48,9 @@ export function reference(b) {
       return initials ? `${last}, ${initials}` : last;
     });
     const who = names.length <= 1 ? names[0] || '' : `${names.slice(0, -1).join(', ')}, & ${names.at(-1)}`;
-    const tr = b.translators.length ? ` (${b.translators.join(', ')}, Trans.)` : '';
+    // APA 7 puts edition and translators in one parenthesis: (2nd ed., A. B. Name, Trans.)
+    const notes = [b.edition > 1 && `${ordinalEn(b.edition)} ed.`, b.translators.length && `${b.translators.join(', ')}, Trans.`].filter(Boolean);
+    const tr = notes.length ? ` (${notes.join(', ')})` : '';
     const head = who ? `${who} (${b.year || 'n.d.'}). ${b.title}${tr}.` : `${b.title}${tr}. (${b.year || 'n.d.'}).`;
     return [head, b.publisher ? `${b.publisher}.` : ''].filter(Boolean).join(' ');
   }
@@ -59,6 +62,7 @@ export function reference(b) {
   const year = b.year ? toFa(b.year) : 'بی‌تا';
   const parts = [who ? `${who} (${year}). ${b.title}.` : `${b.title} (${year}).`];
   if (b.translators.length) parts.push(`ترجمه‌ی ${joinFa(b.translators)}.`);
+  if (b.edition > 1) parts.push(`${editionFa(b.edition)}.`);
   const pub = b.place && b.publisher ? `${b.place}: ${b.publisher}.` : b.publisher || b.place ? `${b.publisher || b.place}.` : '';
   if (pub) parts.push(pub);
   return parts.join(' ');
