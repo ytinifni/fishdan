@@ -29,7 +29,7 @@ function barList(rows, { href = null } = {}) {
     .map(
       (r) => `
       <${href ? `a href="${href(r)}"` : 'div'} class="hbar">
-        <span class="hbar-label">${r.icon ? icon(r.icon) : ''}${esc(r.label)}</span>
+        <span class="hbar-label">${r.icon ? icon(r.icon) : ''}<span dir="auto">${esc(r.label)}</span></span>
         <span class="hbar-track"><i style="--w:${(r.n / max) * 100}%"></i></span>
         <b>${toFa(r.n)}</b>
       </${href ? 'a' : 'div'}>`,

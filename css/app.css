@@ -290,6 +290,8 @@ body[data-route='card'] .view { padding-bottom: 0; }
   transition: transform 0.15s, background 0.15s;
 }
 .fab:hover { background: var(--accent-2); transform: translateY(-2px); }
+/* Room under the last item so the floating button never covers it */
+.view:has(> .fab) { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 96px); }
 .fab .icon { width: 24px; height: 24px; }
 @media (min-width: 900px) { .fab { bottom: 32px; inset-inline-end: 40px; } }
 
@@ -1273,6 +1275,12 @@ dialog.sheet.wide { width: min(980px, calc(100vw - 32px)); }
 .psection-head h2 { flex: 1; font-size: 17px; }
 .psection-num { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; font-weight: 700; }
 .psection-tools { display: flex; }
+.project-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.project-bar .hint { flex: 1; margin: 0; }
+/* Move/remove tools only in arrange mode, so fiche text keeps the full row */
+.project:not(.arranging) .psection-tools,
+.project:not(.arranging) .pitem-tools { display: none; }
+.project.arranging .psection { border-color: var(--accent-soft); }
 .pitems { display: flex; flex-direction: column; gap: 6px; }
 .pitem { display: flex; align-items: center; gap: 4px; }
 .pitem > .fiche-row { flex: 1; min-width: 0; }
@@ -1358,7 +1366,9 @@ dialog.sheet.wide { width: min(980px, calc(100vw - 32px)); }
 .hbars { display: flex; flex-direction: column; gap: 8px; }
 .hbar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
 a.hbar:hover .hbar-label { color: var(--accent); }
-.hbar-label { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hbar-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Inner span: ellipsis needs a block box, and dir=auto keeps Latin titles from losing their start */
+.hbar-label > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; }
 .hbar-label .icon { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
 .hbar-track { height: 10px; }
 .hbar b { min-width: 2ch; font-size: 13px; color: var(--ink-2); }

@@ -315,7 +315,7 @@ function centered(ctx, W, H, f, d, s) {
   if (d.authors) {
     ctx.fillStyle = s.muted;
     ctx.font = font(500, 28);
-    ctx.fillText(ellipsize(ctx, [d.authors, d.page].filter(Boolean).join(' · '), maxW), cx, y + 21);
+    ctx.fillText(ellipsize(ctx, [d.authors, d.page].filter(Boolean).join('، '), maxW), cx, y + 21);
     y += 42;
   } else if (d.page) {
     ctx.fillStyle = s.muted;

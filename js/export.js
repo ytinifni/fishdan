@@ -34,7 +34,7 @@ const plainByline = (b) =>
     [b.publisher, b.place, toFa(b.year)].filter(Boolean).join('، '),
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('؛ ');
 
 const where = (c) => [c.page ? `ص ${toFa(c.page)}` : '', c.chapter].filter(Boolean).join('، ');
 
