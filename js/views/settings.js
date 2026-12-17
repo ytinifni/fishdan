@@ -1,10 +1,10 @@
-// Settings: dark mode, export, backup, file sync, install
+// Settings: dark mode, text size, export, backup, file sync, install
 
 import * as store from '../store.js';
 import { esc, toFa, faDate, fileDate } from '../util.js';
 import { icon, topbar, toast } from '../ui.js';
 import { installable, isInstalled, promptInstall } from '../pwa.js';
-import { THEMES, getTheme, setTheme } from '../theme.js';
+import { THEMES, getTheme, setTheme, TEXT_SIZES, getTextSize, setTextSize } from '../theme.js';
 import { openExport } from '../export.js';
 import { prepareOffline, isReadyOffline } from '../ocr.js';
 import { VERSION } from '../version.js';
@@ -88,6 +88,13 @@ export function render(view) {
             .map(([k, label]) => `<label><input type="radio" name="theme" value="${k}" ${getTheme() === k ? 'checked' : ''}><span>${label}</span></label>`)
             .join('')}
         </div>
+        <h3 class="sub-head" id="text-size">اندازه‌ی متن</h3>
+        <div class="segmented wide text-sizes" role="radiogroup" aria-label="اندازه‌ی متن">
+          ${Object.entries(TEXT_SIZES)
+            .map(([k, label]) => `<label><input type="radio" name="text" value="${k}" ${getTextSize() === k ? 'checked' : ''}><span class="ts-${k}">${label}</span></label>`)
+            .join('')}
+        </div>
+        <p class="hint">اندازه‌ی نوشته‌ها در همه‌ی صفحه‌ها؛ برای هر دستگاه جدا ذخیره می‌شود.</p>
       </section>
 
       <section class="panel">
@@ -166,6 +173,9 @@ export function render(view) {
 
   view.querySelectorAll('input[name=theme]').forEach((el) => {
     el.onchange = () => setTheme(el.value);
+  });
+  view.querySelectorAll('input[name=text]').forEach((el) => {
+    el.onchange = () => setTextSize(el.value);
   });
 
   $('[data-download]').onclick = async () => {
