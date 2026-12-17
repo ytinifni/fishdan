@@ -7,6 +7,7 @@ import { installable, isInstalled, promptInstall } from '../pwa.js';
 import { THEMES, getTheme, setTheme } from '../theme.js';
 import { openExport } from '../export.js';
 import { prepareOffline, isReadyOffline } from '../ocr.js';
+import { VERSION } from '../version.js';
 
 async function backupFile(ext) {
   const json = JSON.stringify(await store.exportData());
@@ -105,6 +106,7 @@ export function render(view) {
         }
         <p class="status" data-persist></p>
       </section>
+      <p class="app-version">فیش‌دان، نسخه‌ی ${toFa(VERSION)}</p>
     </main>`;
 
   const $ = (s) => view.querySelector(s);
@@ -147,6 +149,7 @@ export function render(view) {
         const parts = [];
         if (r.books) parts.push(`${toFa(r.books)} کتاب`);
         if (r.cards) parts.push(`${toFa(r.cards)} فیش`);
+        if (r.projects) parts.push(`${toFa(r.projects)} نوشته`);
         toast(parts.length ? `${parts.join(' و ')} تازه اضافه شد` : `${toFa(r.updated)} مورد به‌روز شد`, { ms: 5000 });
       }
     } catch {

@@ -41,6 +41,17 @@ const PATHS = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
   folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  star: '<path d="M11.5 2.3a.6.6 0 0 1 1 0l2.6 5.3 5.8.9a.6.6 0 0 1 .3 1l-4.2 4.1 1 5.8a.6.6 0 0 1-.9.6L12 17.3 6.8 20a.6.6 0 0 1-.9-.6l1-5.8L2.8 9.5a.6.6 0 0 1 .3-1l5.8-.9z"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V8"/><path d="M18 17v-7"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  loan: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  copy: '<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  graph: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="18" cy="15" r="1.8"/><path d="m7.3 7 3.4 8.8"/><path d="M7.5 5.8 16.5 5.2"/><path d="m14.3 17.2 2.1-1.2"/><path d="M18.8 7.5 18.2 13"/>',
+  cite: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6"/><path d="M9 11h4"/>',
 };
 
 export const icon = (name, cls = '') =>
@@ -113,13 +124,14 @@ export function fiche(c, { showBook = false, query = '' } = {}) {
   const t = store.CARD_TYPES[c.type] || store.CARD_TYPES.quote;
   const b = showBook ? store.book(c.bookId) : null;
   const text = query ? highlight(c.text, query) : esc(c.text);
-  const where = [c.page ? `ص ${toFa(c.page)}` : '', c.chapter ? esc(c.chapter) : ''].filter(Boolean).join(' · ');
+  const where = [c.page ? `ص ${toFa(c.page)}` : '', c.chapter ? esc(c.chapter) : ''].filter(Boolean).join('، ');
   const imgs = c.images.slice(0, 3);
   const nLinks = store.related(c).length;
   return `
     <a class="fiche t-${c.type}" href="#/card/${c.id}">
       <div class="fiche-head">
         <span class="fiche-type">${icon(t.icon)}${t.label}</span>
+        ${c.starred ? `<span class="star-mark" title="ستاره‌دار">${icon('star')}</span>` : ''}
         ${where ? `<span class="fiche-where">${where}</span>` : ''}
       </div>
       ${c.topic || c.subtopic ? `<div class="fiche-topic">${topicLabel(c)}</div>` : ''}
@@ -136,7 +148,7 @@ export function fiche(c, { showBook = false, query = '' } = {}) {
         <span class="fiche-tags">${c.keywords.map((k) => `<span class="tag">${esc(k)}</span>`).join('')}</span>
         <span class="fiche-date">
           ${nLinks ? `<span class="fiche-links" title="فیش‌های مرتبط">${icon('link')}${toFa(nLinks)}</span>` : ''}
-          ${b ? `${esc(b.title)} · ` : ''}${faShortDate(c.createdAt)}
+          ${b ? `${esc(b.title)}، ` : ''}${faShortDate(c.createdAt)}
         </span>
       </div>
     </a>`;
@@ -155,7 +167,7 @@ export function ficheRow(c, extra = '') {
     <div class="fiche-row t-${c.type}">
       <a href="#/card/${c.id}">
         <span class="fiche-type">${icon(t.icon)}</span>
-        <span class="fiche-row-text"><b>${esc(snippet.slice(0, 120))}</b><small>${esc(b?.title || '')}${c.page ? ` · ص ${toFa(c.page)}` : ''}</small></span>
+        <span class="fiche-row-text"><b>${esc(snippet.slice(0, 120))}</b><small>${esc(b?.title || '')}${c.page ? `، ص ${toFa(c.page)}` : ''}</small></span>
       </a>
       ${extra}
     </div>`;
@@ -366,7 +378,9 @@ export function promptBox({ title, value = '', ok = 'ذخیره', label = '' }) 
           result = form.v.value.trim() || null;
           dlg.close();
         };
-        setTimeout(() => form.v.select(), 50);
+        // Select the preset value only if the user has not started typing yet,
+        // otherwise the first keystrokes would be selected and overwritten.
+        setTimeout(() => (form.v.value === value ? form.v.select() : form.v.focus()), 50);
       },
     );
     d.addEventListener('close', () => resolve(result));
